@@ -1,0 +1,22 @@
+# Dev environment — never shipped with the plugin
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+dist/
+
+# Runtime artifacts (drafts, logs, hydrated artifacts) — project-local, per design.
+# Override location with SRAGENTS_HOME.
+.sragents/
+knowledge/seeds/
+outputs/
+
+# OS / Windows-mount noise
+*:Zone.Identifier
+.DS_Store
+
+# Old code kept only as an implementation reference — never shipped, never imported.
+inspiration/
+
+# Input for local testing (seed PDFs etc.)
+input_for_testing/

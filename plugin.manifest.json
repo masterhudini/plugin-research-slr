@@ -1,0 +1,79 @@
+{
+  "name": "slr-search-agents",
+  "version": "0.1.0",
+  "description": "Agent-stack plugin that automates the SEARCH stage of a systematic literature review (SLR): from approved research questions to reproducible per-database queries plus a PRISMA-S trace, without executing the search.",
+  "author": {
+    "name": "khudasze"
+  },
+  "license": "MIT",
+  "keywords": [
+    "agents",
+    "systematic-literature-review",
+    "slr",
+    "search-strategy",
+    "prisma-s",
+    "claude-code",
+    "codex"
+  ],
+  "category": {
+    "claude": "development",
+    "codex": "Developer Tools"
+  },
+  "marketplace": {
+    "name": "slr-search",
+    "displayName": "SLR Search",
+    "description": "Local marketplace for the slr-search-agents plugin."
+  },
+  "interface": {
+    "displayName": "SLR Search Agents",
+    "shortDescription": "Turn approved research questions into reproducible per-database SLR search queries plus a PRISMA-S log.",
+    "longDescription": "Runs the SLR Search Graph: pick one review framework, decompose questions, consolidate concepts, expand synonyms (OpenAlex-enriched), build deterministic per-database queries (Scopus/WoS/Google Scholar/OpenAlex), then validate recall against isolated seed papers and emit an approved search strategy with a PRISMA-S trace. It never executes the search.",
+    "developerName": "khudasze",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "defaultPrompt": [
+      "Run the SLR search graph for these research questions."
+    ],
+    "brandColor": "#2F6F73"
+  },
+  "components": {
+    "skills": [
+      "skills/sr-orchestrate-search"
+    ],
+    "agents": [
+      "agents/sr-a01-select-framework.md",
+      "agents/sr-a02-decompose-questions.md",
+      "agents/sr-a05-analyze-questions.md",
+      "agents/sr-a06-consolidate-concepts.md",
+      "agents/sr-a03-build-synonyms.md",
+      "agents/sr-a04-seed-fields.md"
+    ],
+    "commands": [
+      "commands/search.md"
+    ],
+    "shared": [
+      "shared"
+    ]
+  },
+  "mcpServers": {
+    "sr-search": {
+      "command": "{python}",
+      "entrypoint": "shared/scripts/mcp/search_server.py"
+    }
+  },
+  "hosts": {
+    "claude": {
+      "includeCommands": true,
+      "includeAgents": true,
+      "manifestDir": ".claude-plugin"
+    },
+    "codex": {
+      "includeCommands": false,
+      "includeAgents": true,
+      "manifestDir": ".codex-plugin"
+    }
+  }
+}

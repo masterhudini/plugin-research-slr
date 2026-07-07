@@ -1,0 +1,274 @@
+{
+  "graph_id": "search",
+  "description": "SLR Search Graph. Turns approved research questions into reproducible, per-database search queries plus a PRISMA-S trace, WITHOUT executing the search. Framing sub-stage: sr-a01-select-framework picks ONE framework for the whole review with a traced rationale; sr-a02-decompose-questions fans out per research question in isolated context and decomposes each into framework slots; sr-a05-analyze-questions evaluates the QUESTIONS themselves via their decomposition (atomicity, overlap between questions, answerability, scope) and emits question_analysis@1 = report + per-question recommendations, which is surfaced in the framework gate. user-framework-gate presents framework + decomposition + question analysis and offers three route-backs: revise_questions (edit the research questions, re-run from a01), revise_framework (questions kept, re-pick framework at a01), revise_decomposition (framework+questions kept, re-decompose flagged questions at a02); approve proceeds. SEED ISOLATION (critical): seed papers are the validation golden set and MUST stay blind to every query-designing node. The system requests seeds only late, at user-seed-gate, AFTER queries are built. Seed artifacts (seed_intake@1, pdf_extract_result@1, seed_terms@1, coverage_report@1) are visible ONLY to the isolated seed/validation nodes and the final gate; they are NEVER passed to sr-a01/sr-a02/sr-a05/sr-a03 or the deterministic query builders. Coverage gaps route back to sr-a03-build-synonyms carrying only sanitized concept-level coverage_feedback@1 (no seed literals). LLM agents handle judgment; deterministic seams behind MCP handle mechanics. depends_on is authoritative; sequence is a valid serial topological fallback.",
+  "orchestrator": "sr-orchestrate-search",
+  "reviewer": null,
+  "review_task_contract": null,
+  "review_decision_contract": null,
+  "reviewer_complexity_class": null,
+  "max_reviews_per_producer_run": 0,
+  "max_revision_attempts_after_review": 0,
+  "default_execution_profile": "search_v1",
+  "execution_profiles": {
+    "search_v1": {
+      "terminal_stage": "user-search-gate",
+      "implemented_terminal_stage": "user-search-gate",
+      "skip_nodes": [],
+      "review_mode": "none",
+      "validation_mode": "static",
+      "query_mode": "unified",
+      "concurrency": "serial",
+      "databases_supported": ["scopus", "wos", "gscholar", "openalex"],
+      "synonym_language": "en",
+      "seed": {"min_per_question": 3, "max_per_question": 5}
+    }
+  },
+  "isolation": {
+    "restricted_artifacts": ["seed_intake@1", "pdf_extract_result@1", "seed_terms@1", "coverage_report@1"],
+    "allowed_nodes": ["user-seed-gate", "sr-s04-seed-extract", "sr-a04-seed-fields", "sr-s05-coverage-check", "user-search-gate"],
+    "forbidden_nodes": ["sr-a01-select-framework", "sr-a02-decompose-questions", "sr-a05-analyze-questions", "sr-a06-consolidate-concepts", "sr-a03-build-synonyms", "sr-s01-openalex-enrich", "sr-s02-build-boolean", "sr-s03-build-queries"],
+    "route_back_feedback_contract": "coverage_feedback@1",
+    "note": "Query-designing nodes never receive seed artifacts. coverage-check emits only concept-level coverage_feedback@1 (which concept buckets are under-covered, no seed literals) for the route_back to sr-a03-build-synonyms."
+  },
+  "retry_matrix": {
+    "question_framing": {"low": 0, "medium": 1, "high": 1, "critical": 0},
+    "question_analysis": {"low": 0, "medium": 1, "high": 1, "critical": 0},
+    "synonym_expansion": {"low": 0, "medium": 2, "high": 2, "critical": 0},
+    "seed_field_mapping": {"low": 0, "medium": 1, "high": 1, "critical": 0},
+    "deterministic_technical": {"low": 0, "medium": 1, "high": 1, "critical": 0}
+  },
+  "default_escalation": "user-framework-gate",
+  "model_bindings": {
+    "question_framing": {"claude": {"model": "opus", "effort": "medium"}, "codex": {"model": "gpt-5-codex"}},
+    "question_analysis": {"claude": {"model": "opus", "effort": "medium"}, "codex": {"model": "gpt-5-codex"}},
+    "synonym_expansion": {"claude": {"model": "sonnet", "effort": "medium"}, "codex": {"model": "gpt-5-codex"}},
+    "seed_field_mapping": {"claude": {"model": "sonnet", "effort": "low"}, "codex": {"model": "gpt-5-codex"}},
+    "deterministic_technical": {"claude": {"model": "sonnet", "effort": "low"}, "codex": {"model": "gpt-5-codex"}}
+  },
+  "entry_node": "sr-a01-select-framework",
+  "input_contract": "research_questions_input@1",
+  "exit_artifact": "approved_search_strategy@1",
+  "nodes": [
+    {
+      "name": "sr-a01-select-framework",
+      "kind": "agent",
+      "complexity_class": "question_framing",
+      "depends_on": [],
+      "input_contract": "research_questions_input@1",
+      "output_contract": "framework_choice@1",
+      "operations": {"prepare": "search_framework_select_prepare", "finalize": "search_framework_select_finalize"},
+      "produces": ["framework_choice@1"]
+    },
+    {
+      "name": "sr-a02-decompose-questions",
+      "kind": "agent",
+      "complexity_class": "question_framing",
+      "depends_on": ["sr-a01-select-framework"],
+      "input_contract": "framework_choice@1",
+      "output_contract": "framed_question@1",
+      "fanout": "per_research_question",
+      "operations": {
+        "prepare": "search_decompose_prepare",
+        "prepare_tasks": "search_decompose_tasks_prepare",
+        "partial_finalize": "search_decompose_partial_finalize",
+        "aggregate": "search_decompose_aggregate"
+      },
+      "produces": ["question_decomposition@1", "framed_question@1"]
+    },
+    {
+      "name": "sr-a05-analyze-questions",
+      "kind": "agent",
+      "complexity_class": "question_analysis",
+      "depends_on": ["sr-a02-decompose-questions"],
+      "input_contract": "framed_question@1",
+      "output_contract": "question_analysis@1",
+      "operations": {"prepare": "search_analyze_questions_prepare", "finalize": "search_analyze_questions_finalize"},
+      "produces": ["question_analysis@1"]
+    },
+    {
+      "name": "sr-a06-consolidate-concepts",
+      "kind": "agent",
+      "complexity_class": "question_framing",
+      "depends_on": ["user-framework-gate"],
+      "input_contract": "framed_question@1",
+      "output_contract": "consolidated_concepts@1",
+      "operations": {"prepare": "search_consolidate_prepare", "finalize": "search_consolidate_finalize"},
+      "produces": ["consolidated_concepts@1"],
+      "note": "Merges per-question decompositions into ONE review concept set (shared Population/Intervention become query blocks). SLR-correct default = one unified search strategy; per_question_strands is an optional mode."
+    },
+    {
+      "name": "user-framework-gate",
+      "kind": "user-gate",
+      "depends_on": ["sr-a05-analyze-questions"],
+      "output_contract": "framed_question@1",
+      "operations": {"prepare": "search_framework_gate_prepare", "finalize": "search_framework_finalize", "trace": "search_trace"},
+      "produces": ["framed_question@1"],
+      "gate_report": ["framework_choice@1", "framed_question@1", "question_analysis@1"],
+      "required_decisions": [
+        {"id": "framing_decision", "type": "choice", "actions": ["approve", "revise_questions", "revise_framework", "revise_decomposition"]}
+      ]
+    },
+    {
+      "name": "user-scope-gate",
+      "kind": "user-gate",
+      "depends_on": ["sr-a06-consolidate-concepts"],
+      "output_contract": "search_scope@1",
+      "operations": {"prepare": "search_scope_gate_prepare", "finalize": "search_scope_finalize", "trace": "search_trace"},
+      "produces": ["search_scope@1"],
+      "required_decisions": [
+        {"id": "set_eligibility_filters", "type": "input"},
+        {"id": "select_databases", "type": "choice", "actions": ["scopus", "wos", "gscholar", "openalex"]}
+      ]
+    },
+    {
+      "name": "sr-a03-build-synonyms",
+      "kind": "agent",
+      "complexity_class": "synonym_expansion",
+      "depends_on": ["sr-a06-consolidate-concepts"],
+      "input_contract": "consolidated_concepts@1",
+      "output_contract": "synonym_table@1",
+      "operations": {"prepare": "search_synonyms_prepare", "finalize": "search_synonyms_finalize"},
+      "produces": ["synonym_table@1"]
+    },
+    {
+      "name": "sr-s01-openalex-enrich",
+      "kind": "script",
+      "complexity_class": "deterministic_technical",
+      "depends_on": ["sr-a03-build-synonyms"],
+      "input_contract": "synonym_table@1",
+      "output_contract": "enriched_synonym_table@1",
+      "operations": {"run": "search_openalex_enrich"},
+      "produces": ["enriched_synonym_table@1"]
+    },
+    {
+      "name": "sr-s02-build-boolean",
+      "kind": "script",
+      "complexity_class": "deterministic_technical",
+      "depends_on": ["sr-s01-openalex-enrich", "user-scope-gate"],
+      "input_contract": "enriched_synonym_table@1",
+      "output_contract": "boolean_plan@1",
+      "operations": {"run": "search_build_boolean"},
+      "produces": ["boolean_plan@1"]
+    },
+    {
+      "name": "sr-s03-build-queries",
+      "kind": "script",
+      "complexity_class": "deterministic_technical",
+      "depends_on": ["sr-s02-build-boolean"],
+      "input_contract": "boolean_plan@1",
+      "output_contract": "database_queries@1",
+      "operations": {
+        "build_scopus": "search_query_build_scopus",
+        "build_wos": "search_query_build_wos",
+        "build_gscholar": "search_query_build_gscholar",
+        "build_openalex": "search_query_build_openalex",
+        "aggregate": "search_queries_aggregate",
+        "audit_created": "search_query_audit"
+      },
+      "produces": ["database_query@1", "database_queries@1", "query_audit@1"]
+    },
+    {
+      "name": "user-query-gate",
+      "kind": "user-gate",
+      "depends_on": ["sr-s03-build-queries"],
+      "output_contract": "database_queries@1",
+      "operations": {"prepare": "search_query_gate_prepare", "estimate": "search_openalex_count", "finalize": "search_query_review_finalize", "audit_edit": "search_query_audit", "trace": "search_trace"},
+      "produces": ["query_review@1", "query_edit@1", "database_queries@1", "query_audit@1"],
+      "gate_report": ["database_queries@1", "query_review@1"],
+      "required_decisions": [
+        {"id": "refine_query", "type": "choice", "actions": ["approve", "add_terms", "remove_terms", "add_exclusion", "toggle_query_block"]}
+      ]
+    },
+    {
+      "name": "user-seed-gate",
+      "kind": "user-gate",
+      "depends_on": ["user-query-gate"],
+      "output_contract": "seed_intake@1",
+      "operations": {"prepare": "search_seed_gate_prepare", "scaffold": "search_seed_scaffold", "finalize": "search_seed_intake_finalize", "trace": "search_trace"},
+      "produces": ["seed_intake@1"],
+      "loop_note": "SLR-correct default (unified query): show the single review query, user drops PDFs into the project and gives paths for a handful of known-relevant papers spanning the review's sub-topics; deterministically MOVE them into knowledge/seeds/<task_id>/. (per_question_strands mode: iterate per query into q<i>/ subdirs.)",
+      "required_decisions": [
+        {"id": "provide_seed_papers", "type": "input"}
+      ]
+    },
+    {
+      "name": "sr-s04-seed-extract",
+      "kind": "script",
+      "complexity_class": "deterministic_technical",
+      "depends_on": ["user-seed-gate"],
+      "input_contract": "seed_intake@1",
+      "output_contract": "pdf_extract_result@1",
+      "fanout": "per_seed_document",
+      "operations": {"run": "search_seed_extract"},
+      "produces": ["pdf_extract_result@1"]
+    },
+    {
+      "name": "sr-a04-seed-fields",
+      "kind": "agent",
+      "complexity_class": "seed_field_mapping",
+      "depends_on": ["sr-s04-seed-extract"],
+      "input_contract": "pdf_extract_result@1",
+      "output_contract": "seed_terms@1",
+      "isolated_context": true,
+      "fanout": "per_seed_document",
+      "operations": {"prepare": "search_seed_fields_prepare", "finalize": "search_seed_fields_finalize"},
+      "produces": ["seed_terms@1"]
+    },
+    {
+      "name": "sr-s05-coverage-check",
+      "kind": "script",
+      "complexity_class": "deterministic_technical",
+      "depends_on": ["sr-s03-build-queries", "sr-a04-seed-fields"],
+      "input_contract": "seed_terms@1",
+      "output_contract": "coverage_report@1",
+      "operations": {"run": "search_coverage_check"},
+      "produces": ["coverage_report@1", "coverage_feedback@1"]
+    },
+    {
+      "name": "user-search-gate",
+      "kind": "user-gate",
+      "depends_on": ["sr-s05-coverage-check"],
+      "output_contract": "approved_search_strategy@1",
+      "operations": {"prepare": "search_gate_prepare", "finalize": "search_strategy_finalize", "trace": "search_trace"},
+      "produces": ["approved_search_strategy@1"],
+      "gate_report": ["database_queries@1", "coverage_report@1", "query_audit@1"],
+      "required_decisions": [
+        {"id": "approve_queries", "type": "approve"},
+        {"id": "coverage_gap_handling", "type": "choice", "actions": ["iterate_synonyms", "accept_gaps", "abort"]}
+      ]
+    }
+  ],
+  "route_back": {
+    "user-framework-gate": {
+      "revise_questions": {"target": "sr-a01-select-framework", "edit_boundary": "research_questions_input"},
+      "revise_framework": {"target": "sr-a01-select-framework"},
+      "revise_decomposition": {"target": "sr-a02-decompose-questions"}
+    },
+    "user-query-gate": {
+      "add_terms": {"target": "sr-s02-build-boolean", "via_contract": "query_edit@1"},
+      "remove_terms": {"target": "sr-s02-build-boolean", "via_contract": "query_edit@1"},
+      "add_exclusion": {"target": "sr-s02-build-boolean", "via_contract": "query_edit@1"},
+      "toggle_query_block": {"target": "sr-s02-build-boolean", "via_contract": "query_edit@1"}
+    },
+    "sr-s05-coverage-check": {"target": "sr-a03-build-synonyms", "via_contract": "coverage_feedback@1"}
+  },
+  "secondary_exits": ["framework_choice@1", "question_analysis@1", "consolidated_concepts@1", "query_review@1", "query_audit@1", "database_queries@1", "coverage_report@1", "enriched_synonym_table@1"],
+  "sequence": [
+    "sr-a01-select-framework",
+    "sr-a02-decompose-questions",
+    "sr-a05-analyze-questions",
+    "user-framework-gate",
+    "sr-a06-consolidate-concepts",
+    "user-scope-gate",
+    "sr-a03-build-synonyms",
+    "sr-s01-openalex-enrich",
+    "sr-s02-build-boolean",
+    "sr-s03-build-queries",
+    "user-query-gate",
+    "user-seed-gate",
+    "sr-s04-seed-extract",
+    "sr-a04-seed-fields",
+    "sr-s05-coverage-check",
+    "user-search-gate"
+  ]
+}
