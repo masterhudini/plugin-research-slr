@@ -1,0 +1,43 @@
+{
+  "pico": {
+    "best_for": "quantitative effect / intervention questions (does I change O in P?)",
+    "select_when": "The question asks about the effect of an intervention/exposure on an outcome in a defined population.",
+    "slots": {
+      "population": {"query_block": true, "criteria": "Who or what is studied — the participants, patients or units."},
+      "intervention": {"query_block": true, "criteria": "The exposure, action or treatment under investigation."},
+      "comparison": {"query_block": false, "criteria": "The alternative or control condition; usually screened, not searched."},
+      "outcome": {"query_block": false, "criteria": "The measured effect or endpoint; usually screened, not searched."}
+    }
+  },
+  "pico_qual": {
+    "best_for": "qualitative questions about experience/perceptions (PICo)",
+    "select_when": "The question explores experiences, perceptions or meaning rather than a measurable effect.",
+    "slots": {
+      "population": {"query_block": true, "criteria": "Who is studied — the participants or group of interest."},
+      "interest": {"query_block": true, "criteria": "The phenomenon of interest: an experience, behaviour or perspective."},
+      "context": {"query_block": false, "criteria": "The setting or context; usually screened, not searched."}
+    }
+  },
+  "spider": {
+    "best_for": "qualitative / mixed-methods questions with a methodological angle",
+    "select_when": "The question is qualitative or mixed-methods and the study design/type matters to eligibility.",
+    "slots": {
+      "sample": {"query_block": true, "criteria": "The group being studied (qualitative research uses samples, not populations)."},
+      "phenomenon_of_interest": {"query_block": true, "criteria": "The behaviour, experience or decision being examined."},
+      "design": {"query_block": false, "criteria": "The study design: interview, survey, case study, ethnography..."},
+      "evaluation": {"query_block": false, "criteria": "The outcome constructs evaluated (views, attitudes, experiences)."},
+      "research_type": {"query_block": false, "criteria": "Qualitative, quantitative or mixed-methods; usually screened."}
+    }
+  },
+  "spice": {
+    "best_for": "social science / information science / service evaluation questions",
+    "select_when": "The question evaluates a service, policy or intervention from a stakeholder perspective in a setting.",
+    "slots": {
+      "setting": {"query_block": false, "criteria": "Where the service/intervention takes place; usually screened."},
+      "perspective": {"query_block": false, "criteria": "For whom / whose viewpoint (users, staff, stakeholders); usually screened."},
+      "intervention": {"query_block": true, "criteria": "The service, action or intervention under study."},
+      "comparison": {"query_block": false, "criteria": "The alternative or comparator; usually screened, not searched."},
+      "evaluation": {"query_block": false, "criteria": "How the effect/result is measured or judged; usually screened."}
+    }
+  }
+}
