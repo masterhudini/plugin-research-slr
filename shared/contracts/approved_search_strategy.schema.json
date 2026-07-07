@@ -1,0 +1,28 @@
+{
+  "$id": "approved_search_strategy@1",
+  "title": "Exit artifact: approved per-database queries + PRISMA-S log + reproducibility metadata.",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "framework", "final_queries", "prisma_s_log", "approved_at"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "framework": {"type": "string", "enum": ["pico", "pico_qual", "spider", "spice"]},
+    "consolidated_concepts": {"type": "object"},
+    "final_queries": {
+      "type": "object",
+      "required": ["task_id", "query_mode", "queries"],
+      "properties": {
+        "task_id": {"type": "string"},
+        "query_mode": {"type": "string", "enum": ["unified", "per_question_strands"]},
+        "queries": {"type": "array", "items": {"type": "object"}}
+      }
+    },
+    "filters": {"type": "object"},
+    "exclusions": {"type": "array", "items": {"type": "string"}},
+    "coverage_report": {"type": ["object", "null"]},
+    "query_audit": {"type": ["object", "null"]},
+    "prisma_s_log": {"type": ["object", "array", "string"]},
+    "not_executed": {"type": "boolean"},
+    "approved_at": {"type": "string"}
+  }
+}

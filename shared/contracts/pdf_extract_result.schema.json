@@ -1,0 +1,34 @@
+{
+  "$id": "pdf_extract_result@1",
+  "title": "Per-seed PDF extraction result (vendored pypdf). RESTRICTED. Pattern from inspiration.",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "source_pdf_ref", "filename", "extraction_status", "page_count", "pages", "degraded", "warnings"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "source_pdf_ref": {"type": "string"},
+    "filename": {"type": "string"},
+    "extraction_engine": {"type": "string"},
+    "extraction_status": {
+      "type": "string",
+      "enum": ["ok", "degraded", "failed", "dependency_missing"]
+    },
+    "page_count": {"type": "integer"},
+    "pages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["page_number", "text", "char_count"],
+        "properties": {
+          "page_number": {"type": "integer"},
+          "text": {"type": "string"},
+          "char_count": {"type": "integer"},
+          "needs_ocr": {"type": "boolean"},
+          "warning": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "degraded": {"type": "boolean"},
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  }
+}

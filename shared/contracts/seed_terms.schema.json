@@ -1,0 +1,23 @@
+{
+  "$id": "seed_terms@1",
+  "title": "Per-seed title/abstract/keywords recognized from extracted text. RESTRICTED.",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "seeds"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "seeds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["seed_id"],
+        "properties": {
+          "seed_id": {"type": "string"},
+          "title": {"type": ["string", "null"]},
+          "abstract": {"type": ["string", "null"]},
+          "keywords": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  }
+}

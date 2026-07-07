@@ -1,0 +1,34 @@
+{
+  "$id": "consolidated_concepts@1",
+  "title": "One unified review concept set (SLR-correct single search strategy).",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "concepts"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "concepts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["concept_id", "label", "query_block"],
+        "properties": {
+          "concept_id": {"type": "string"},
+          "label": {"type": "string"},
+          "query_block": {"type": "boolean"},
+          "source_slots": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["question_id", "slot"],
+              "properties": {
+                "question_id": {"type": "string"},
+                "slot": {"type": "string"}
+              }
+            }
+          }
+        }
+      }
+    },
+    "notes": {"type": "string"}
+  }
+}

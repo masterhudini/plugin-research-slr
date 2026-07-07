@@ -1,0 +1,25 @@
+{
+  "$id": "database_queries@1",
+  "title": "Aggregated per-database queries for the review.",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "query_mode", "queries"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "query_mode": {"type": "string", "enum": ["unified", "per_question_strands"]},
+    "queries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["database", "query_string", "char_count"],
+        "properties": {
+          "task_id": {"type": "string"},
+          "database": {"type": "string", "enum": ["scopus", "wos", "gscholar", "openalex"]},
+          "query_string": {"type": "string"},
+          "char_count": {"type": "integer"},
+          "warnings": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    }
+  }
+}

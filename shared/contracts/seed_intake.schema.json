@@ -1,0 +1,23 @@
+{
+  "$id": "seed_intake@1",
+  "title": "Seed papers entering the system at the seed gate (isolation boundary). RESTRICTED.",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "seeds"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "query_snapshot": {"type": ["string", "object", "null"]},
+    "scaffold_dir": {"type": "string"},
+    "seeds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["original_path", "scaffold_path"],
+        "properties": {
+          "original_path": {"type": "string"},
+          "scaffold_path": {"type": "string"}
+        }
+      }
+    }
+  }
+}

@@ -28,8 +28,13 @@ def _check_root(root: Path, label: str) -> list[str]:
             sys.modules.pop(name, None)
         graphs = importlib.import_module("core.graphs")
         graph_check = importlib.import_module("core.graph_check")
+        contracts = importlib.import_module("core.contracts")
+        # Enable rules 2 + 6b once contracts exist (F2). rule 7 (MCP tools) is wired in at F4.
+        registered = None
+        if contracts.load_contracts(root / "shared" / "contracts"):
+            registered = contracts.registered_names()
         manifest = graphs.load("search", graphs_dir=graphs_dir)
-        errors = graph_check.check(manifest, plugin_root=root)
+        errors = graph_check.check(manifest, registered_contracts=registered, plugin_root=root)
     finally:
         try:
             sys.path.remove(str(scripts))

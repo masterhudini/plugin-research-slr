@@ -1,0 +1,35 @@
+{
+  "$id": "enriched_synonym_table@1",
+  "title": "synonym_table@1 enriched with term provenance + OpenAlex topic ids.",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "concepts"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "concepts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["concept_id", "terms"],
+        "properties": {
+          "concept_id": {"type": "string"},
+          "terms": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["term", "kind", "provenance"],
+              "properties": {
+                "term": {"type": "string"},
+                "kind": {"type": "string", "enum": ["synonym", "spelling", "acronym", "phrase"]},
+                "mask": {"type": "boolean"},
+                "provenance": {"type": "string", "enum": ["llm", "openalex"]},
+                "openalex_topic_ids": {"type": "array", "items": {"type": "string"}}
+              }
+            }
+          }
+        }
+      }
+    },
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "$id": "query_audit@1",
+  "title": "Per-query lifecycle audit (systemCreated -> userEdited* -> userAccepted) for PRISMA-S.",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "per_query"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "per_query": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["database", "events"],
+        "properties": {
+          "database": {"type": "string", "enum": ["scopus", "wos", "gscholar", "openalex"]},
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["state", "ts"],
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": ["systemCreated", "userEdited", "userAccepted"]
+                },
+                "ts": {"type": "string"},
+                "raw_request": {"type": ["string", "null"]},
+                "applied_edit_ref": {"type": ["string", "null"]},
+                "snapshot": {"type": ["string", "null"]},
+                "diff": {"type": ["object", "string", "null"]}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

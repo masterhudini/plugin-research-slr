@@ -1,0 +1,38 @@
+{
+  "$id": "envelope@1",
+  "title": "Universal node return envelope",
+  "x-major": 1,
+  "type": "object",
+  "required": ["status", "produced", "summary", "issues"],
+  "properties": {
+    "schema_version": {"type": "string", "enum": ["envelope@1"]},
+    "status": {"type": "string", "enum": ["ok", "needs_input", "degraded", "error"]},
+    "produced": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "ref", "schema_version"],
+        "properties": {
+          "type": {"type": "string"},
+          "ref": {"type": "string"},
+          "schema_version": {"type": "string"}
+        }
+      }
+    },
+    "summary": {"type": "string"},
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["severity", "message"],
+        "properties": {
+          "severity": {"type": "string", "enum": ["blocker", "major", "minor"]},
+          "type": {"type": "string"},
+          "message": {"type": "string"}
+        }
+      }
+    },
+    "metrics": {"type": "object"},
+    "resume_token": {"type": ["string", "null"]}
+  }
+}

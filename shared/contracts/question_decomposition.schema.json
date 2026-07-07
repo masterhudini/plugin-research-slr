@@ -1,0 +1,14 @@
+{
+  "$id": "question_decomposition@1",
+  "title": "One research question mapped onto the chosen framework's slots.",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "question_id", "framework", "slots"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "question_id": {"type": "string"},
+    "framework": {"type": "string", "enum": ["pico", "pico_qual", "spider", "spice"]},
+    "slots": {"type": "object"},
+    "notes": {"type": "string"}
+  }
+}

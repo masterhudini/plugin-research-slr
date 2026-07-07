@@ -1,0 +1,35 @@
+{
+  "$id": "query_review@1",
+  "title": "Query-gate report: queries + concept breakdown + provenance + OpenAlex hit counts + warnings.",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "queries"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "queries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["database", "query_string"],
+        "properties": {
+          "database": {"type": "string", "enum": ["scopus", "wos", "gscholar", "openalex"]},
+          "query_string": {"type": "string"},
+          "char_count": {"type": "integer"},
+          "warnings": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "concept_breakdown": {"type": "array", "items": {"type": "object"}},
+    "term_provenance": {"type": "object"},
+    "hit_counts": {
+      "type": "object",
+      "properties": {
+        "openalex_total": {"type": ["integer", "null"]},
+        "per_concept": {"type": "object"}
+      }
+    },
+    "filters": {"type": "object"},
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "diff": {"type": ["object", "null"]}
+  }
+}

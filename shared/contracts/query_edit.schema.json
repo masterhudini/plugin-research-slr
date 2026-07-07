@@ -1,0 +1,27 @@
+{
+  "$id": "query_edit@1",
+  "title": "Structural user edit at the query gate: raw request + parsed ops (route_back to build-boolean).",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "raw_request", "ops"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "raw_request": {"type": "string"},
+    "ops": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["action"],
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["add_term", "remove_term", "add_exclusion", "toggle_query_block"]
+          },
+          "concept_id": {"type": "string"},
+          "term": {"type": "string"},
+          "value": {"type": ["string", "boolean", "null"]}
+        }
+      }
+    }
+  }
+}

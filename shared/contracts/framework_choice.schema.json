@@ -1,0 +1,25 @@
+{
+  "$id": "framework_choice@1",
+  "title": "One review framework chosen for the whole SLR, with rationale.",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "framework", "rationale", "heterogeneity_flag", "per_question_fit"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "framework": {"type": "string", "enum": ["pico", "pico_qual", "spider", "spice"]},
+    "rationale": {"type": "string"},
+    "heterogeneity_flag": {"type": "boolean"},
+    "per_question_fit": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["question_id", "fits"],
+        "properties": {
+          "question_id": {"type": "string"},
+          "fits": {"type": "boolean"},
+          "note": {"type": "string"}
+        }
+      }
+    }
+  }
+}

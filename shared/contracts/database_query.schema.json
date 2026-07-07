@@ -1,0 +1,14 @@
+{
+  "$id": "database_query@1",
+  "title": "One database-specific query string with char budget + warnings.",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "database", "query_string", "char_count"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "database": {"type": "string", "enum": ["scopus", "wos", "gscholar", "openalex"]},
+    "query_string": {"type": "string"},
+    "char_count": {"type": "integer"},
+    "warnings": {"type": "array", "items": {"type": "string"}}
+  }
+}

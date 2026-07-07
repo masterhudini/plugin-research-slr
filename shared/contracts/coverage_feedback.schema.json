@@ -1,0 +1,21 @@
+{
+  "$id": "coverage_feedback@1",
+  "title": "Sanitized concept-level route_back signal to build-synonyms (NO seed literals).",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "under_covered_concepts"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "under_covered_concepts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["concept_id"],
+        "properties": {
+          "concept_id": {"type": "string"},
+          "hint": {"type": "string"}
+        }
+      }
+    }
+  }
+}

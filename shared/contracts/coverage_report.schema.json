@@ -1,0 +1,31 @@
+{
+  "$id": "coverage_report@1",
+  "title": "Static recall test: which seeds the built query would cover, per concept. RESTRICTED.",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "per_seed", "summary"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "per_seed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["seed_id", "covered"],
+        "properties": {
+          "seed_id": {"type": "string"},
+          "covered": {"type": "boolean"},
+          "uncovered_concepts": {"type": "array", "items": {"type": "string"}},
+          "matched_terms": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["covered", "total"],
+      "properties": {
+        "covered": {"type": "integer"},
+        "total": {"type": "integer"}
+      }
+    }
+  }
+}

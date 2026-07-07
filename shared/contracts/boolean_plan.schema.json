@@ -1,0 +1,28 @@
+{
+  "$id": "boolean_plan@1",
+  "title": "Provider-neutral boolean logic: OR within concept, AND across query_block concepts, NOT layer.",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "blocks", "databases"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["concept_id", "or_terms"],
+        "properties": {
+          "concept_id": {"type": "string"},
+          "or_terms": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "exclusions": {"type": "array", "items": {"type": "string"}},
+    "filters": {"type": "object"},
+    "databases": {
+      "type": "array",
+      "items": {"type": "string", "enum": ["scopus", "wos", "gscholar", "openalex"]}
+    },
+    "and_join": {"type": "boolean"}
+  }
+}

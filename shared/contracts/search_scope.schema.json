@@ -1,0 +1,24 @@
+{
+  "$id": "search_scope@1",
+  "title": "Eligibility filters + database selection (no seeds; NOT-exclusions live at query gate).",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "databases", "filters_for_query"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "databases": {
+      "type": "array",
+      "items": {"type": "string", "enum": ["scopus", "wos", "gscholar", "openalex"]}
+    },
+    "filters_for_query": {
+      "type": "object",
+      "properties": {
+        "date_from": {"type": ["string", "null"]},
+        "date_to": {"type": ["string", "null"]},
+        "languages": {"type": "array", "items": {"type": "string"}},
+        "doc_types": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "criteria_for_screening": {"type": "array", "items": {"type": "string"}}
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "$id": "research_questions_input@1",
+  "title": "Boundary input: approved research questions for the SLR search graph.",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "questions"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "text"],
+        "properties": {
+          "id": {"type": "string"},
+          "text": {"type": "string"}
+        }
+      }
+    },
+    "meta": {"type": "object"}
+  }
+}

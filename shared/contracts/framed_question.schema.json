@@ -1,0 +1,25 @@
+{
+  "$id": "framed_question@1",
+  "title": "Aggregated per-question decompositions for the review.",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "framework", "questions"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "framework": {"type": "string", "enum": ["pico", "pico_qual", "spider", "spice"]},
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["question_id", "framework", "slots"],
+        "properties": {
+          "task_id": {"type": "string"},
+          "question_id": {"type": "string"},
+          "framework": {"type": "string", "enum": ["pico", "pico_qual", "spider", "spice"]},
+          "slots": {"type": "object"},
+          "notes": {"type": "string"}
+        }
+      }
+    }
+  }
+}
