@@ -1,0 +1,8 @@
+{
+  "task_id": "t-demo",
+  "concepts": [
+    {"concept_id": "c_pop", "label": "adolescents", "query_block": true},
+    {"concept_id": "c_int", "label": "mindfulness", "query_block": true},
+    {"concept_id": "c_out", "label": "anxiety", "query_block": false}
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "task_id": "t-demo",
+  "concepts": [
+    {"concept_id": "c_pop", "terms": [
+      {"term": "adolescents", "kind": "synonym"},
+      {"term": "teenagers", "kind": "synonym"},
+      {"term": "young people", "kind": "phrase"}
+    ]},
+    {"concept_id": "c_int", "terms": [
+      {"term": "mindfulness", "kind": "synonym"},
+      {"term": "MBSR", "kind": "acronym"}
+    ]},
+    {"concept_id": "c_out", "terms": [
+      {"term": "anxiety", "kind": "synonym"}
+    ]}
+  ]
+}

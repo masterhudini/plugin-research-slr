@@ -1,0 +1,6 @@
+{
+  "task_id": "t-demo",
+  "databases": ["scopus", "wos", "gscholar", "openalex"],
+  "filters_for_query": {"date_from": "2010", "date_to": null, "languages": ["en"], "doc_types": []},
+  "criteria_for_screening": ["adolescent population"]
+}

@@ -1,0 +1,9 @@
+{
+  "task_id": "t-demo",
+  "seeds": [
+    {"seed_id": "s1", "title": "Mindfulness for adolescents",
+     "abstract": "A randomized study of teenagers practicing MBSR", "keywords": ["anxiety"]},
+    {"seed_id": "s2", "title": "Yoga for young people",
+     "abstract": "young people wellbeing programme", "keywords": []}
+  ]
+}

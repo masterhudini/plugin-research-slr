@@ -43,3 +43,50 @@ def query_block_slots(name: str, path: str | Path | None = None) -> list[str]:
     """Slots flagged ``query_block: true`` (the ones that become AND-joined query blocks)."""
     return [slot for slot, spec in framework_slots(name, path).items()
             if spec.get("query_block") is True]
+
+
+# ---- framing seams (context assembly + aggregation) ----------------------
+
+def select_context(rq_input: dict, *, path: str | Path | None = None) -> dict:
+    """Context for sr-a01: the questions + the full framework catalog to choose from."""
+    return {"questions": rq_input.get("questions", []), "frameworks": load_frameworks(path)}
+
+
+def decompose_context(framework_choice: dict, rq_input: dict,
+                      *, path: str | Path | None = None) -> dict:
+    """Context for the non-fanout decompose prepare: chosen framework's slots + all questions."""
+    name = framework_choice.get("framework")
+    return {"framework": name, "slots": framework_slots(name, path),
+            "questions": rq_input.get("questions", [])}
+
+
+def decompose_tasks(framework_choice: dict, rq_input: dict,
+                    *, path: str | Path | None = None) -> dict:
+    """Fanout: one isolated task per research question (its text + chosen framework + slots)."""
+    name = framework_choice.get("framework")
+    slots = framework_slots(name, path)
+    tasks = []
+    for q in rq_input.get("questions", []):
+        tasks.append({
+            "question_id": q.get("id"),
+            "context": {"question": q, "framework": name, "slots": slots},
+        })
+    return {"tasks": tasks}
+
+
+def aggregate_decompositions(decompositions: list[dict], *, framework: str,
+                             task_id: str | None = None) -> dict:
+    """Aggregate per-question ``question_decomposition@1`` payloads into ``framed_question@1``."""
+    tid = task_id or (decompositions[0].get("task_id") if decompositions else None)
+    fw = framework or (decompositions[0].get("framework") if decompositions else None)
+    return {"task_id": tid, "framework": fw, "questions": list(decompositions)}
+
+
+def framework_gate_report(framework_choice: dict, framed_question: dict,
+                          question_analysis: dict) -> dict:
+    """Assemble the three-part framework-gate report."""
+    return {
+        "framework_choice": framework_choice,
+        "framed_question": framed_question,
+        "question_analysis": question_analysis,
+    }

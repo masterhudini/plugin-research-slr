@@ -29,12 +29,28 @@ def _check_root(root: Path, label: str) -> list[str]:
         graphs = importlib.import_module("core.graphs")
         graph_check = importlib.import_module("core.graph_check")
         contracts = importlib.import_module("core.contracts")
-        # Enable rules 2 + 6b once contracts exist (F2). rule 7 (MCP tools) is wired in at F4.
+        # Enable rules 2 + 6b once contracts exist (F2).
         registered = None
         if contracts.load_contracts(root / "shared" / "contracts"):
             registered = contracts.registered_names()
+        # Enable rule 7 once the MCP server exists (F4): every node op must map to a tool.
+        mcp_tools = None
+        sys.path.insert(0, str(scripts / "mcp"))
+        try:
+            for name in [m for m in sys.modules if m == "mcp" or m.startswith("mcp.")]:
+                sys.modules.pop(name, None)
+            search_server = importlib.import_module("mcp.search_server")
+            mcp_tools = search_server.tool_names()
+        except Exception as exc:  # noqa: BLE001 — report, don't crash the gate
+            print(f"{label}: WARN could not import search MCP server ({type(exc).__name__}: {exc})")
+        finally:
+            try:
+                sys.path.remove(str(scripts / "mcp"))
+            except ValueError:
+                pass
         manifest = graphs.load("search", graphs_dir=graphs_dir)
-        errors = graph_check.check(manifest, registered_contracts=registered, plugin_root=root)
+        errors = graph_check.check(manifest, registered_contracts=registered, mcp_tools=mcp_tools,
+                                   plugin_root=root)
     finally:
         try:
             sys.path.remove(str(scripts))
