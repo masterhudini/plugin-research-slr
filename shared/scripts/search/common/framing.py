@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "frameworks.json"
+CONFIG_PATH = Path(__file__).resolve().parents[3] / "config" / "frameworks.json"
 
 VALID_FRAMEWORKS = ("pico", "pico_qual", "spider", "spice")
 

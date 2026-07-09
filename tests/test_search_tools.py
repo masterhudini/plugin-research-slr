@@ -68,12 +68,12 @@ def test_deterministic_pipeline_produces_valid_artifacts(srv):
     scope_ref = _store("in/search_scope.json", _mock("search_scope"))
     cons_ref = _store("in/consolidated_concepts.json", _mock("consolidated_concepts"))
 
-    enr = srv.openalex_enrich({"synonym_table_ref": syn_ref, "mock": _mock("openalex_topics_mock")})
+    enr = srv.DISPATCH["search_openalex_enrich"]({"synonym_table_ref": syn_ref, "mock": _mock("openalex_topics_mock")})
     enriched = _valid(enr["ref"], "enriched_synonym_table@1")
     provenances = {t["provenance"] for c in enriched["concepts"] for t in c["terms"]}
     assert provenances == {"llm", "openalex"}  # mock injected OpenAlex terms
 
-    plan_res = srv.build_boolean({"enriched_ref": enr["ref"], "scope_ref": scope_ref,
+    plan_res = srv.DISPATCH["search_build_boolean"]({"enriched_ref": enr["ref"], "scope_ref": scope_ref,
                                   "consolidated_ref": cons_ref})
     plan = _valid(plan_res["ref"], "boolean_plan@1")
     block_ids = {b["concept_id"] for b in plan["blocks"]}
@@ -88,7 +88,7 @@ def test_deterministic_pipeline_produces_valid_artifacts(srv):
         query_refs.append(r["ref"])
     assert "TITLE-ABS-KEY(" in artifacts.hydrate(query_refs[0])["query_string"]
 
-    agg = srv.queries_aggregate({"query_refs": query_refs})
+    agg = srv.DISPATCH["search_queries_aggregate"]({"query_refs": query_refs})
     queries = _valid(agg["ref"], "database_queries@1")
     assert len(queries["queries"]) == 4
 
@@ -97,12 +97,12 @@ def test_query_edit_toggle_and_exclusion(srv):
     syn_ref = _store("in/synonym_table.json", _mock("synonym_table"))
     scope_ref = _store("in/search_scope.json", _mock("search_scope"))
     cons_ref = _store("in/consolidated_concepts.json", _mock("consolidated_concepts"))
-    enr = srv.openalex_enrich({"synonym_table_ref": syn_ref})  # offline, no mock
+    enr = srv.DISPATCH["search_openalex_enrich"]({"synonym_table_ref": syn_ref})  # offline, no mock
     edit = {"task_id": "t-demo", "raw_request": "drop c_int, exclude reviews",
             "ops": [{"action": "toggle_query_block", "concept_id": "c_int", "value": False},
                     {"action": "add_exclusion", "term": "review"}]}
     edit_ref = _store("in/query_edit.json", edit)
-    plan_res = srv.build_boolean({"enriched_ref": enr["ref"], "scope_ref": scope_ref,
+    plan_res = srv.DISPATCH["search_build_boolean"]({"enriched_ref": enr["ref"], "scope_ref": scope_ref,
                                   "consolidated_ref": cons_ref, "query_edit_ref": edit_ref})
     plan = artifacts.hydrate(plan_res["ref"])
     assert {b["concept_id"] for b in plan["blocks"]} == {"c_pop"}  # c_int toggled off
@@ -113,7 +113,7 @@ def test_query_edit_toggle_and_exclusion(srv):
 
 def test_openalex_enrich_offline_fails_open(srv):
     syn_ref = _store("in/synonym_table.json", _mock("synonym_table"))
-    enr = srv.openalex_enrich({"synonym_table_ref": syn_ref})  # offline, no mock
+    enr = srv.DISPATCH["search_openalex_enrich"]({"synonym_table_ref": syn_ref})  # offline, no mock
     enriched = _valid(enr["ref"], "enriched_synonym_table@1")
     assert any("offline" in w for w in enriched["warnings"])
     provenances = {t["provenance"] for c in enriched["concepts"] for t in c["terms"]}
@@ -124,9 +124,9 @@ def test_openalex_count_offline_and_mock(srv):
     dq = {"task_id": "t", "query_mode": "unified",
           "queries": [{"database": "openalex", "query_string": "x", "char_count": 1}]}
     dq_ref = _store("in/dq.json", dq)
-    offline = srv.openalex_count({"database_queries_ref": dq_ref})
+    offline = srv.DISPATCH["search_openalex_count"]({"database_queries_ref": dq_ref})
     assert offline["hit_counts"]["openalex_total"] is None
-    mocked = srv.openalex_count({"database_queries_ref": dq_ref, "mock": _mock("openalex_count_mock")})
+    mocked = srv.DISPATCH["search_openalex_count"]({"database_queries_ref": dq_ref, "mock": _mock("openalex_count_mock")})
     assert mocked["hit_counts"]["openalex_total"] == 1234
 
 
@@ -136,11 +136,11 @@ def test_coverage_check_and_sanitized_feedback(srv):
     syn_ref = _store("in/synonym_table.json", _mock("synonym_table"))
     scope_ref = _store("in/search_scope.json", _mock("search_scope"))
     cons_ref = _store("in/consolidated_concepts.json", _mock("consolidated_concepts"))
-    enr = srv.openalex_enrich({"synonym_table_ref": syn_ref, "mock": _mock("openalex_topics_mock")})
-    plan_res = srv.build_boolean({"enriched_ref": enr["ref"], "scope_ref": scope_ref,
+    enr = srv.DISPATCH["search_openalex_enrich"]({"synonym_table_ref": syn_ref, "mock": _mock("openalex_topics_mock")})
+    plan_res = srv.DISPATCH["search_build_boolean"]({"enriched_ref": enr["ref"], "scope_ref": scope_ref,
                                   "consolidated_ref": cons_ref})
     seed_ref = _store("in/seed_terms.json", _mock("seed_terms"))
-    out = srv.coverage_check({"seed_terms_ref": seed_ref, "boolean_ref": plan_res["ref"]})
+    out = srv.DISPATCH["search_coverage_check"]({"seed_terms_ref": seed_ref, "boolean_ref": plan_res["ref"]})
     report = _valid(out["coverage_report"]["ref"], "coverage_report@1")
     feedback = _valid(out["coverage_feedback"]["ref"], "coverage_feedback@1")
     assert report["summary"] == {"covered": 1, "total": 2}  # s1 covered, s2 misses c_int
@@ -157,7 +157,7 @@ def test_seed_extract_with_text_override(srv):
     intake = {"task_id": "t", "scaffold_dir": "knowledge/seeds/t",
               "seeds": [{"original_path": "/x/a.pdf", "scaffold_path": "knowledge/seeds/t/a.pdf"}]}
     intake_ref = _store("in/seed_intake.json", intake)
-    out = srv.seed_extract_run({"seed_intake_ref": intake_ref,
+    out = srv.DISPATCH["search_seed_extract"]({"seed_intake_ref": intake_ref,
                                 "text_overrides": {"a.pdf": "hello world"}})
     ref = out["produced"][0]["ref"]
     payload = _valid(ref, "pdf_extract_result@1")
@@ -165,13 +165,13 @@ def test_seed_extract_with_text_override(srv):
 
 
 def test_query_audit_and_trace(srv):
-    a = srv.query_audit({"event": {"database": "scopus", "state": "systemCreated"}, "task_id": "t"})
+    a = srv.DISPATCH["search_query_audit"]({"event": {"database": "scopus", "state": "systemCreated"}, "task_id": "t"})
     _valid(a["ref"], "query_audit@1")
-    b = srv.query_audit({"event": {"database": "scopus", "state": "userAccepted",
+    b = srv.DISPATCH["search_query_audit"]({"event": {"database": "scopus", "state": "userAccepted",
                                    "raw_request": "ok"}, "task_id": "t"})
     audit = _valid(b["ref"], "query_audit@1")
     assert len(audit["per_query"][0]["events"]) == 2
-    t = srv.search_trace({"entry": {"node": "user-framework-gate", "action": "approve"}})
+    t = srv.DISPATCH["search_trace"]({"entry": {"node": "user-framework-gate", "action": "approve"}})
     assert t["ok"] and t["count"] == 1
 
 
@@ -180,15 +180,15 @@ def test_query_audit_and_trace(srv):
 def test_framework_finalize_approve_and_route_back(srv):
     framed = {"task_id": "t", "framework": "pico", "questions": []}
     framed_ref = _store("in/framed.json", framed)
-    approved = srv.framework_finalize({"decisions": {"framing_decision": "approve"},
+    approved = srv.DISPATCH["search_framework_finalize"]({"decisions": {"framing_decision": "approve"},
                                        "framed_question_ref": framed_ref})
     assert "approved_ref" in approved
-    rb = srv.framework_finalize({"decisions": {"framing_decision": "revise_decomposition"},
+    rb = srv.DISPATCH["search_framework_finalize"]({"decisions": {"framing_decision": "revise_decomposition"},
                                  "framed_question_ref": framed_ref})
     assert rb["route_back"]["target"] == "sr-a02-decompose-questions"
 
 
 def test_strategy_finalize_iterate_routes_back(srv):
-    out = srv.strategy_finalize({"decisions": {"coverage_gap_handling": "iterate_synonyms"}})
+    out = srv.DISPATCH["search_strategy_finalize"]({"decisions": {"coverage_gap_handling": "iterate_synonyms"}})
     assert out["route_back"]["target"] == "sr-a03-build-synonyms"
     assert out["route_back"]["via_contract"] == "coverage_feedback@1"

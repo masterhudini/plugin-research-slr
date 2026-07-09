@@ -43,6 +43,15 @@ F0 szkielet+manifest → F1 core → F2 kontrakty → F3 frameworks.json → F4 
 6. Każdy `route_back.target` istnieje; `via_contract` zarejestrowany.
 7. Każda operacja węzła mapuje się na tool w `search_server`.
 
+## Konwencja węzłów (ustalona w F4.5 — NIE mieszać)
+
+Mechanika każdego węzła w **jednym** miejscu: `shared/scripts/search/nodes/<nazwa-węzła>/` (nazwa katalogu = nazwa węzła z grafu, z myślnikami). W środku funkcje o nazwach = **role operacji** z `graph.json` (`prepare`, `run`, `prepare_tasks`, `partial_finalize`, `aggregate`, gate `finalize`, …). Węzeł może rozbić operacje na kilka plików i re-eksportować w `__init__.py`.
+
+- **`search_server.py` = cienki, buduje dispatch z grafu.** Dla `{rola: tool}` podpina funkcję z `nodes/<węzeł>/` albo **generyczny default**: `finalize` (agenci) = walidacja `node.output_contract` + `store`; `trace`/`estimate`/`audit_*` = wspólne helpery. Dzięki temu reguła 7 `graph_check` trzyma z definicji (nazwy toolów pochodzą z grafu).
+- **Cross-węzłowe (użyte przez >1 węzeł) → `shared/scripts/search/common/`** (klient OpenAlex, rejestr frameworków, trace PRISMA/audit, quoting, seam `io.produce`/`hydrate`). NIE kopiować do węzłów.
+- **Kontrakty zostają płasko w `shared/contracts/`** (referowane po nazwie typu z wielu miejsc; `envelope@1`/`pdf_extract_result@1` nie mają jednego producenta). `agent.md` zostaje w `agents/` (host odkrywa agentów tylko tam).
+- Żeby zrozumieć węzeł `X`: `agents/X.md` (osąd) + `nodes/X/` (mechanika) + kontrakt w `shared/contracts/`.
+
 ## Runtime / ścieżki
 
 Artefakty maszynowe pod `.sragents/` (override `SRAGENTS_HOME`), git-ignored. Kopie PDF seedów (user-inspectable) pod `knowledge/seeds/<task_id>/`. Tracing: `event_log` + `query_audit@1` → log PRISMA-S.

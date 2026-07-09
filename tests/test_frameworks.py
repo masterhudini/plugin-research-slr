@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from search import framing
+from search.common import framing
 
 CONFIG = Path(__file__).resolve().parents[1] / "shared" / "config" / "frameworks.json"
 
