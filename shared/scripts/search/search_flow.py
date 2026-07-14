@@ -257,20 +257,10 @@ def _gate_finalize(node: dict, st, decisions: dict) -> dict:
 
 # ---- front door + main loop ---------------------------------------------
 
-def _load_any(path_or_ref: str):
-    if isinstance(path_or_ref, str) and path_or_ref.startswith(artifacts.SCHEME):
-        return artifacts.hydrate(path_or_ref)
-    return json.loads(_pl.Path(path_or_ref).read_text(encoding="utf-8"))
-
-
 def front_door(path_or_ref: str) -> dict:
     """Validate a research_questions_input bundle, store it, return ``{ref, task_id}``."""
-    payload = _load_any(path_or_ref)
-    res = contracts.validate(payload, INPUT_CONTRACT)
-    if not res["ok"]:
-        raise ValueError(f"{INPUT_CONTRACT} invalid: " + "; ".join(res["errors"]))
-    ref = artifacts.store("input/research_questions_input.json", payload)
-    return {"ref": ref, "task_id": payload.get("task_id")}
+    from search.common import io
+    return io.front_door(path_or_ref)
 
 
 def run(input_ref: str | None = None, *, node_runner: Callable, gate_handler: Callable | None = None,

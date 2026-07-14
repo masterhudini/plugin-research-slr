@@ -74,13 +74,13 @@ def make_runner(search_flow, calls):
         inp = ctx.get("input") or {}
 
         if name == "sr-a01-select-framework":
-            artifact = {"task_id": TASK, "framework": "pico",
+            artifact = {"task_id": inp["task_id"], "framework": "pico",
                         "rationale": "intervention/outcome question",
                         "heterogeneity_flag": False,
                         "per_question_fit": [{"question_id": "q1", "fits": True}]}
         elif name == "sr-a02-decompose-questions":
             q = inp["question"]
-            artifact = {"task_id": TASK, "question_id": q["id"], "framework": inp["framework"],
+            artifact = {"task_id": inp["task_id"], "question_id": q["id"], "framework": inp["framework"],
                         "slots": {"population": "adolescents", "intervention": "mindfulness",
                                   "comparison": None, "outcome": "anxiety"}}
         elif name == "sr-a05-analyze-questions":

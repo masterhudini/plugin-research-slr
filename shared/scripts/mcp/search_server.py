@@ -83,8 +83,20 @@ def _resolve(node: dict, role: str, module):
     return _GENERIC.get(role)
 
 
+def _front_door(args):
+    """Graph boundary (no node): validate + store the research_questions_input bundle."""
+    return io.front_door(args.get("payload") or args.get("path") or args.get("ref"))
+
+
 def _build_registry():
     dispatch, tools, problems = {}, [], []
+    dispatch["search_front_door"] = _front_door
+    tools.append({
+        "name": "search_front_door",
+        "description": "graph boundary :: validate and store a research_questions_input@1 bundle "
+                       "(path, artifact ref or inline payload); returns {ref, task_id}",
+        "inputSchema": {"type": "object"},
+    })
     for node in graphs.nodes(_GRAPH):
         name = node["name"]
         module = _load_node_module(name)

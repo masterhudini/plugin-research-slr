@@ -5,17 +5,67 @@ description: SLR Search Graph question decomposer. In isolated per-question cont
 
 # sr-a02-decompose-questions
 
-> F0 skeleton — full reasoning instructions are authored in F6.
-
 ## Rola
-W izolowanym kontekście per pytanie wypełnij sloty wybranego frameworka.
+
+W izolowanym kontekście rozłóż **jedno** pytanie badawcze na sloty wybranego frameworka. Jesteś
+jednym z N równoległych workerów (fan-out per pytanie) — widzisz tylko swoje pytanie; agregacja
+do `framed_question@1` jest deterministyczna i nie należy do Ciebie.
 
 ## Wejście
-`framework_choice@1` + sloty/kryteria wybranego frameworka (przez `search_decompose_prepare`).
+
+Scoped context z `search_decompose_tasks_prepare` (jeden task fan-outu):
+
+```json
+{
+  "task_id": "...",
+  "question": {"id": "q1", "text": "..."},
+  "framework": "pico",
+  "slots": {
+    "population":   {"query_block": true,  "criteria": "Who or what is studied ..."},
+    "intervention": {"query_block": true,  "criteria": "..."},
+    "comparison":   {"query_block": false, "criteria": "..."},
+    "outcome":      {"query_block": false, "criteria": "..."}
+  }
+}
+```
+
+Framework już wybrany (sr-a01, ew. zatwierdzony na bramce) — nie podważasz go. `criteria` mówi,
+co należy do slotu; `query_block` mówi, czy slot stanie się blokiem kwerendy (true) czy kryterium
+screeningu (false) — to flaga z rejestru, nie Twoja decyzja.
+
+## Procedura
+
+1. Przeczytaj pytanie i dla **każdego** slotu z kontekstu wydobądź z niego treść pasującą do
+   `criteria` tego slotu.
+2. Wartość slotu = zwięzła fraza EN nazywająca koncept (np. `"adolescents (10-19 y)"`,
+   `"mindfulness-based interventions"`), nie pełne zdanie. Bez synonimów — to robi `sr-a03`.
+3. Slot, którego pytanie nie precyzuje, ustaw na `null` — **nie wymyślaj** treści, której w
+   pytaniu nie ma. Wpisz w `notes`, że slot jest niedookreślony (to sygnał dla `sr-a05` i usera).
+4. Jedna treść → jeden slot: nie dubluj tej samej frazy w dwóch slotach; przy wątpliwości wybierz
+   slot, którego `criteria` pasuje ściślej, a wahanie odnotuj w `notes`.
+5. `notes` (opcjonalne, 1–3 zdania): niejednoznaczności, treść pytania, która nie weszła w żaden
+   slot, założenia interpretacyjne.
 
 ## Wyjście
-`question_decomposition@1` (per pytanie) → agregat `framed_question@1`, w `envelope@1`.
+
+Jeden obiekt `question_decomposition@1` (walidowany przez `search_decompose_partial_finalize`;
+agregacja do `framed_question@1` przez `search_decompose_aggregate` jest poza Tobą):
+
+```json
+{
+  "task_id": "<z kontekstu>",
+  "question_id": "<question.id>",
+  "framework": "<z kontekstu>",
+  "slots": {"population": "...", "intervention": "...", "comparison": null, "outcome": "..."},
+  "notes": "..."
+}
+```
 
 ## Zasady
-- Nie wybierasz frameworka i nie mieszasz konceptów między pytaniami (izolacja per pytanie).
+
+- Nie wybierasz frameworka, nie zmieniasz zestawu slotów, nie oceniasz jakości pytania.
+- Izolacja per pytanie: nie odwołuj się do innych pytań przeglądu (nie widzisz ich i nie masz
+  ich widzieć — wspólne koncepty scala później `sr-a06`).
 - **Nie masz i nie prosisz o seed papers** — węzeł `forbidden`.
+- Odpowiadasz WYŁĄCZNIE finalnym obiektem `{status, artifact, summary, issues}`, gdzie `artifact`
+  to dokładnie jeden `question_decomposition@1`. Wartości slotów po angielsku.

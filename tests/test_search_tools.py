@@ -50,7 +50,8 @@ def test_tools_list_matches_graph_operations(srv):
     ops = set()
     for node in graphs.nodes(graphs.load("search")):
         ops.update((node.get("operations") or {}).values())
-    assert ops == names  # every op has a tool, no orphan tools
+    # every op has a tool; the only non-node tool is the graph boundary front door
+    assert names == ops | {"search_front_door"}
     # inputSchema is well-formed
     for tool in srv.TOOLS:
         assert tool["inputSchema"]["type"] == "object"
@@ -58,7 +59,7 @@ def test_tools_list_matches_graph_operations(srv):
 
 def test_handle_tools_list_over_jsonrpc(srv):
     resp = srv.HANDLE({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
-    assert len(resp["result"]["tools"]) == 37
+    assert len(resp["result"]["tools"]) == 38   # 37 graph ops + search_front_door
 
 
 # ---- deterministic query pipeline ---------------------------------------

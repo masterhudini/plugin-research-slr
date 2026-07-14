@@ -6,19 +6,111 @@ description: Run the SLR Search Graph from approved research_questions_input@1 t
 # Orchestrate SLR Search
 
 Drive the `search` graph (`shared/graphs/search.graph.json`) without doing hidden producer work in
-the orchestrator. Judgment lives in the six agents (`sr-a01`, `sr-a02`, `sr-a05`, `sr-a06`,
-`sr-a03`, `sr-a04`); mechanics live behind the deterministic `sr-search` MCP tools.
+the orchestrator. Judgment lives in the six agents (`agents/sr-a0*.md`); mechanics live behind the
+deterministic `sr-search` MCP tools. You sequence, present gates, and carry `artifact://` refs —
+you never invent artifact content yourself.
 
-> F0 skeleton — the full sequencing, gate presentation and seed-isolation rules are authored in F6
-> on top of the F5 flow. This file exists so the plugin bundles build. Do not add orchestration
-> behaviour here yet.
+## Semantic entry
 
-## Hard rules (already binding)
+- Trigger on `/search <path-or-ref>` or any request to build an SLR search strategy from approved
+  research questions.
+- If the `research_questions_input@1` bundle (path or `artifact://` ref) is missing, ask for
+  exactly that and nothing else.
+- Start with `search_front_door` → `{ref, task_id}`. A validation error means the bundle is
+  malformed — show the errors and stop.
 
-- **Seed isolation:** never surface `seed_intake@1`, `pdf_extract_result@1`, `seed_terms@1` or
-  `coverage_report@1` to any query-designing node. Seeds are requested only at `user-seed-gate`.
-- **Gates pause for the user:** `user-framework-gate`, `user-scope-gate`, `user-query-gate`,
-  `user-seed-gate`, `user-search-gate` require explicit human decisions.
-- **No search execution:** the deliverable is queries + PRISMA-S trace, nothing is run.
+## Hard rules
+
+- **Seed isolation (critical):** `seed_intake@1`, `pdf_extract_result@1`, `seed_terms@1` and
+  `coverage_report@1` NEVER reach the query-designing nodes (`sr-a01`, `sr-a02`, `sr-a05`,
+  `sr-a06`, `sr-a03`, `sr-s01`–`sr-s03`) — not as refs, not paraphrased in their prompts, not in
+  gate reports shown before `user-seed-gate`. Seeds enter the system only at `user-seed-gate`,
+  AFTER queries are built. The coverage loop feeds `sr-a03` only the sanitized
+  `coverage_feedback@1` (concept ids, no seed literals).
+- **Gates pause for the user:** all five gates require an explicit human decision. Never
+  auto-approve, never guess a decision, never skip a gate.
+- **No search execution:** the deliverable is reproducible queries + a PRISMA-S trace. Do not run
+  queries against any database. OpenAlex is used only for synonym enrichment and hit-count
+  estimates.
+- **Every artifact goes through its node's finalize tool** (validation + store). Carry refs, not
+  payloads, between nodes.
+
+## Sequence
+
+Run nodes in graph order. `script` nodes = direct MCP tool calls. `agent` nodes = prepare (MCP) →
+run the agent per the host adapter below → finalize (MCP). Agent workers return
+`{status, artifact, summary, issues}`; pass `artifact` to the finalize tool and keep the returned
+ref.
+
+| # | Node | Kind | Drive it with |
+|---|------|------|---------------|
+| 1 | `sr-a01-select-framework` | agent | `search_framework_select_prepare(input_ref)` → agent → `search_framework_select_finalize` |
+| 2 | `sr-a02-decompose-questions` | agent, fan-out | `search_decompose_tasks_prepare(framework_choice_ref, questions_ref)` → one agent per task → `search_decompose_partial_finalize(question_id, artifact)` each → `search_decompose_aggregate(refs, framework, task_id)` |
+| 3 | `sr-a05-analyze-questions` | agent | `search_analyze_questions_prepare(framed_question_ref)` → agent → `search_analyze_questions_finalize` |
+| 4 | `user-framework-gate` | gate | see Gates |
+| 5 | `sr-a06-consolidate-concepts` | agent | `search_consolidate_prepare(framed_question_ref)` → agent → `search_consolidate_finalize` |
+| 6 | `user-scope-gate` | gate | see Gates |
+| 7 | `sr-a03-build-synonyms` | agent | `search_synonyms_prepare(consolidated_ref[, coverage_feedback_ref])` → agent → `search_synonyms_finalize` |
+| 8 | `sr-s01-openalex-enrich` | script | `search_openalex_enrich(synonym_table_ref)` — fail-open offline |
+| 9 | `sr-s02-build-boolean` | script | `search_build_boolean(enriched_ref, scope_ref, consolidated_ref[, query_edit_ref])` |
+| 10 | `sr-s03-build-queries` | script | `search_query_build_{scopus,wos,gscholar,openalex}(boolean_ref)` per database from `search_scope`, `search_query_audit(event: systemCreated)` each, then `search_queries_aggregate(query_refs, task_id)` |
+| 11 | `user-query-gate` | gate | see Gates |
+| 12 | `user-seed-gate` | gate | see Gates (isolation boundary) |
+| 13 | `sr-s04-seed-extract` | script | `search_seed_extract(seed_intake_ref)` — degrades on scans, never crashes |
+| 14 | `sr-a04-seed-fields` | agent, fan-out per seed | `search_seed_fields_prepare(pdf_extract_ref)` per extract → agent per seed → assemble `{task_id, seeds:[...]}` → `search_seed_fields_finalize` once |
+| 15 | `sr-s05-coverage-check` | script | `search_coverage_check(seed_terms_ref, boolean_ref)` → report + sanitized feedback |
+| 16 | `user-search-gate` | gate | see Gates (exit) |
+
+## Gates — presentation and decisions
+
+At every gate: call its prepare tool, present the report **fully and readably** (the user decides
+on your rendering, so do not truncate what carries the decision), collect ONE explicit decision,
+call its finalize tool, then `search_trace` with `{node, action, task_id}`.
+
+1. **user-framework-gate** (`search_framework_gate_prepare` → 3-part report). Show: chosen
+   framework + rationale + heterogeneity flag; the per-question slot decompositions; the question
+   analysis with its recommendations verbatim. Decision `framing_decision`:
+   `approve` | `revise_questions` (user edits the input; rerun from `sr-a01`) | `revise_framework`
+   (rerun `sr-a01`) | `revise_decomposition` (rerun `sr-a02`). Route-backs come from the graph's
+   `route_back` map — re-run from the target node onward.
+2. **user-scope-gate** (`search_scope_gate_prepare`). Show the consolidated concepts, then collect:
+   `select_databases` (subset of scopus/wos/gscholar/openalex), `set_eligibility_filters`
+   (dates/languages/doc types — these go INTO the query) and `criteria_for_screening` (population
+   or context criteria that stay OUT of the query). Do NOT collect seeds or NOT-exclusions here.
+3. **user-query-gate** (`search_query_gate_prepare`; optionally `search_openalex_count` for an
+   "OpenAlex ~N" hit estimate — label it as an OpenAlex-corpus proxy, not Scopus/WoS numbers).
+   Show: the per-database query strings (copyable), the concept→terms breakdown with `query_block`
+   marking, warnings (Google Scholar 256-char truncation etc.). Decision `refine_query`: `approve`,
+   or a structural edit (`add_terms` / `remove_terms` / `add_exclusion` / `toggle_query_block`).
+   For an edit: record the user's words as `raw_request`, parse them into `ops`, call the gate
+   finalize (this stores `query_edit@1`), `search_query_audit` with a `userEdited` event, and
+   re-run from `sr-s02-build-boolean` — the user reviews the regenerated query again. NOT
+   exclusions enter ONLY here, deliberately, never invented by an agent.
+4. **user-seed-gate** (`search_seed_gate_prepare`). Show the approved review query, then ask for
+   paths to 3–5 known-relevant PDFs spanning the review's sub-topics. Call `search_seed_scaffold`
+   (MOVES the files into `knowledge/seeds/<task_id>/`), then `search_seed_intake_finalize` with
+   the mapping. This is the isolation boundary: from here on, seed artifacts exist and must not
+   flow backwards.
+5. **user-search-gate** (`search_gate_prepare` — exit). Show: final per-database queries, the
+   coverage report (per-seed covered/uncovered with concept ids, summary X/Y), the query audit
+   trail. Decision `coverage_gap_handling`: `accept_gaps` (approve; conscious acceptance) |
+   `iterate_synonyms` (coverage loop below) | `abort`. On approval `search_strategy_finalize`
+   emits `approved_search_strategy@1` — report its ref and where the handoff copy lives.
+
+## Coverage loop (route_back)
+
+User-driven, from `user-search-gate` only. On `iterate_synonyms`: re-run from
+`sr-a03-build-synonyms`, passing `coverage_feedback_ref` into its prepare. The re-run path is
+a03 → s01 → s02 → s03 → **user-query-gate again** (the user must re-approve the changed query).
+**Cache-skip** `user-seed-gate`, `sr-s04-seed-extract` and `sr-a04-seed-fields` — seeds and
+`seed_terms@1` are unchanged; reuse their refs. `sr-s05-coverage-check` always recomputes. Cap at
+5 iterations; after that, offer only `accept_gaps` or `abort`.
+
+## Completion
+
+On `approve` at `user-search-gate`, summarize for the user: framework, databases, the final query
+per database, coverage X/Y seeds, and the `approved_search_strategy@1` ref (queries + filters +
+coverage report + query audit + PRISMA-S log, `not_executed: true`). Remind them the strategy was
+never executed — running the searches is theirs to do.
 
 {{HOST_ADAPTER}}

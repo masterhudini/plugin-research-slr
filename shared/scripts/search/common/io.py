@@ -7,11 +7,35 @@ descriptor. ``artifact_from`` pulls the produced payload out of a finalize call 
 """
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 from core import artifacts, contracts
+
+INPUT_CONTRACT = "research_questions_input@1"
 
 
 def hydrate(ref):
     return artifacts.hydrate(ref) if ref else None
+
+
+def front_door(path_or_ref_or_payload) -> dict:
+    """Graph boundary: validate a research_questions_input bundle, store it, return ``{ref, task_id}``.
+
+    Accepts a JSON file path, an ``artifact://`` ref, or the payload dict itself.
+    """
+    src = path_or_ref_or_payload
+    if isinstance(src, dict):
+        payload = src
+    elif isinstance(src, str) and src.startswith(artifacts.SCHEME):
+        payload = artifacts.hydrate(src)
+    else:
+        payload = json.loads(Path(src).read_text(encoding="utf-8"))
+    res = contracts.validate(payload, INPUT_CONTRACT)
+    if not res["ok"]:
+        raise ValueError(f"{INPUT_CONTRACT} invalid: " + "; ".join(res["errors"]))
+    ref = artifacts.store("input/research_questions_input.json", payload)
+    return {"ref": ref, "task_id": payload.get("task_id")}
 
 
 def produce(relname: str, payload: dict, contract_ref: str) -> dict:

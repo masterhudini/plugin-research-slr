@@ -49,15 +49,16 @@ def query_block_slots(name: str, path: str | Path | None = None) -> list[str]:
 
 def select_context(rq_input: dict, *, path: str | Path | None = None) -> dict:
     """Context for sr-a01: the questions + the full framework catalog to choose from."""
-    return {"questions": rq_input.get("questions", []), "frameworks": load_frameworks(path)}
+    return {"task_id": rq_input.get("task_id"), "questions": rq_input.get("questions", []),
+            "frameworks": load_frameworks(path)}
 
 
 def decompose_context(framework_choice: dict, rq_input: dict,
                       *, path: str | Path | None = None) -> dict:
     """Context for the non-fanout decompose prepare: chosen framework's slots + all questions."""
     name = framework_choice.get("framework")
-    return {"framework": name, "slots": framework_slots(name, path),
-            "questions": rq_input.get("questions", [])}
+    return {"task_id": rq_input.get("task_id"), "framework": name,
+            "slots": framework_slots(name, path), "questions": rq_input.get("questions", [])}
 
 
 def decompose_tasks(framework_choice: dict, rq_input: dict,
@@ -65,11 +66,12 @@ def decompose_tasks(framework_choice: dict, rq_input: dict,
     """Fanout: one isolated task per research question (its text + chosen framework + slots)."""
     name = framework_choice.get("framework")
     slots = framework_slots(name, path)
+    tid = rq_input.get("task_id")
     tasks = []
     for q in rq_input.get("questions", []):
         tasks.append({
             "question_id": q.get("id"),
-            "context": {"question": q, "framework": name, "slots": slots},
+            "context": {"task_id": tid, "question": q, "framework": name, "slots": slots},
         })
     return {"tasks": tasks}
 
