@@ -1,5 +1,5 @@
-"""F2 contract tests: registry loads clean, filenames match $id, graph refs all resolve, and a
-few representative OK/FAIL validations (full per-contract OK/FAIL is F9)."""
+"""F2/F9 contract tests: registry loads clean, filenames match $id, graph refs all resolve,
+representative OK/FAIL validations, and a synthesized OK/FAIL pair for EVERY contract."""
 from __future__ import annotations
 
 import json
@@ -74,3 +74,49 @@ def test_coverage_feedback_shape():
     assert contracts.validate(ok, "coverage_feedback@1")["ok"]
     bad = {"task_id": "t", "under_covered_concepts": [{"hint": "broaden"}]}  # missing concept_id
     assert not contracts.validate(bad, "coverage_feedback@1")["ok"]
+
+
+# ---- synthesized OK/FAIL per contract (F9) --------------------------------
+
+def _synthesize(schema: dict):
+    """Build a minimal instance satisfying required + typed properties."""
+    stype = schema.get("type", "object")
+    if isinstance(stype, list):
+        stype = stype[0]
+    if "enum" in schema:
+        return schema["enum"][0]
+    if stype == "object":
+        props = schema.get("properties", {})
+        return {key: _synthesize(props.get(key, {})) for key in schema.get("required", [])}
+    if stype == "array":
+        items = schema.get("items")
+        return [_synthesize(items)] if items else []
+    return {"string": "x", "integer": 1, "number": 1.0, "boolean": True, "null": None}.get(stype, "x")
+
+
+def _all_contract_ids():
+    return sorted(json.loads(p.read_text(encoding="utf-8"))["$id"]
+                  for p in CONTRACTS_DIR.glob("*.schema.json"))
+
+
+@pytest.mark.parametrize("contract_id", _all_contract_ids())
+def test_every_contract_ok_and_fail(contract_id):
+    schema = json.loads((CONTRACTS_DIR / (contract_id.split("@")[0] + ".schema.json"))
+                        .read_text(encoding="utf-8"))
+    instance = _synthesize(schema)
+    res = contracts.validate(instance, contract_id)
+    assert res["ok"], f"{contract_id}: synthesized minimal instance rejected: {res['errors']}"
+
+    required = schema.get("required", [])
+    if required:                                   # FAIL case: drop one required field
+        broken = dict(instance)
+        broken.pop(required[0])
+        assert not contracts.validate(broken, contract_id)["ok"], \
+            f"{contract_id}: missing required {required[0]!r} accepted"
+    props = schema.get("properties", {})
+    typed = next((k for k in required if isinstance(props.get(k, {}).get("type"), str)
+                  and props[k]["type"] != "string"), None)
+    if typed:                                      # FAIL case: wrong type on a required field
+        broken = dict(instance, **{typed: object()})
+        assert not contracts.validate(broken, contract_id)["ok"], \
+            f"{contract_id}: wrong type on {typed!r} accepted"
