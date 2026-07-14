@@ -26,6 +26,7 @@ class State:
     resume_token: str | None = None
     graph_id: str = "search"
     iterations: dict[str, int] = field(default_factory=dict)
+    cursor: int = 0                 # position in the graph sequence (for pause/resume)
 
     def put(self, name: str, ref: str) -> None:
         """Record the artifact ref produced under logical ``name`` (e.g. ``framed_question@1``)."""
@@ -50,6 +51,7 @@ class State:
             "phase": self.phase,
             "resume_token": self.resume_token,
             "iterations": dict(self.iterations),
+            "cursor": self.cursor,
         }
 
     @classmethod
@@ -61,6 +63,7 @@ class State:
             resume_token=data.get("resume_token"),
             graph_id=data.get("graph_id", "search"),
             iterations=dict(data.get("iterations", {})),
+            cursor=data.get("cursor", 0),
         )
 
     # ---- checkpointing (pause/resume) -------------------------------------
