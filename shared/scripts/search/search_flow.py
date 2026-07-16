@@ -104,7 +104,7 @@ def _run_args(name: str, st, opts: dict) -> dict:
     R = st.get
     if name == "sr-s01-openalex-enrich":
         return {"synonym_table_ref": R("synonym_table@1"), "mock": opts.get("openalex_enrich_mock"),
-                "mailto": opts.get("mailto")}
+                "mailto": opts.get("mailto"), "api_key": opts.get("openalex_api_key")}
     if name == "sr-s02-build-boolean":
         args = {"enriched_ref": R("enriched_synonym_table@1"), "scope_ref": R("search_scope@1"),
                 "consolidated_ref": R("consolidated_concepts@1")}

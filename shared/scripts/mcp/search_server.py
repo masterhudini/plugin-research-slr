@@ -50,7 +50,8 @@ def _generic_trace(args):
 
 def _generic_estimate(args):
     dq = io.hydrate(args["database_queries_ref"])
-    return openalex.count(dq, mailto=args.get("mailto"), mock=args.get("mock"))
+    return openalex.count(dq, mailto=args.get("mailto"), api_key=args.get("api_key"),
+                          mock=args.get("mock"))
 
 
 def _generic_audit(args):

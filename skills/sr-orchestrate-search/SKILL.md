@@ -25,10 +25,13 @@ you never invent artifact content yourself.
 - Call `search_front_door` with `{"payload": {...}}` for an assembled bundle (no temp file needed)
   or `{"path"/"ref": ...}` for one that already exists. It returns `{ref, task_id}`. A validation
   error means the bundle is malformed — show the errors and stop.
-- **OpenAlex needs no token or key.** Ask the user ONCE, right after the front door, for an
-  optional contact e-mail for the OpenAlex "polite pool" (better rate limits; declining is fine).
-  Pass it as `mailto` to every `search_openalex_enrich` and `search_openalex_count` call (codex
-  path: `options={"mailto": ...}`). Never ask for any OpenAlex credential — there is none.
+- **OpenAlex credentials — ask ONCE, right after the front door:** a contact e-mail (polite pool)
+  and the FREE OpenAlex API token (https://openalex.org — account settings). Both are optional and
+  never block the run: without them enrichment/count degrade fail-open (keyless requests may be
+  rate-limited; the artifacts carry a warning). Skip the question when the env vars
+  `SRAGENTS_CONTACT_EMAIL` / `OPENALEX_API_KEY` are already set — the tools read them as
+  fallbacks. Pass explicit values as `mailto` / `api_key` on `search_openalex_enrich` and
+  `search_openalex_count` (codex path: `options={"mailto": ..., "openalex_api_key": ...}`).
 
 ## Hard rules
 

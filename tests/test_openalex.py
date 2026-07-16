@@ -64,3 +64,26 @@ def test_http_allowlist_rejects_other_hosts():
     for url in ("https://evil.example.com/topics", "http://api.openalex.org/topics"):
         with pytest.raises(ValueError, match="allowlisted"):
             openalex._http_get_json(url)
+
+
+def test_urls_carry_mailto_and_api_key():
+    url = openalex._topics_url("mindfulness", "me@example.com", "tok123")
+    assert "mailto=me%40example.com" in url and "api_key=tok123" in url
+    url = openalex._count_url("x AND y", None, "tok123")
+    assert "api_key=tok123" in url and "mailto" not in url
+
+
+def test_credentials_fall_back_to_env(monkeypatch):
+    monkeypatch.setenv(openalex.CONTACT_ENV, "env@example.com")
+    monkeypatch.setenv(openalex.KEY_ENV, "envtok")
+    assert openalex._credentials(None, None) == ("env@example.com", "envtok")
+    assert openalex._credentials("me@x.pl", "explicit") == ("me@x.pl", "explicit")
+
+
+def test_enrich_warns_when_keyless(monkeypatch):
+    monkeypatch.delenv(openalex.KEY_ENV, raising=False)
+    monkeypatch.delenv("SRAGENTS_OFFLINE", raising=False)
+    monkeypatch.setattr(openalex, "_http_get_json",
+                        lambda url, **kw: (_ for _ in ()).throw(OSError("boom")))
+    out = openalex.enrich(TABLE)
+    assert any(openalex.KEY_ENV in w for w in out["warnings"])

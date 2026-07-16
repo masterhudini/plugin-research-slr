@@ -18,10 +18,18 @@ import urllib.request
 
 API_ROOT = "https://api.openalex.org"
 _ALLOWED_HOST = "api.openalex.org"
+KEY_ENV = "OPENALEX_API_KEY"            # free token; sent as the api_key query param
+CONTACT_ENV = "SRAGENTS_CONTACT_EMAIL"  # polite-pool mailto
 
 
 def is_offline() -> bool:
     return os.environ.get("SRAGENTS_OFFLINE", "").strip().lower() in ("1", "true", "yes")
+
+
+def _credentials(mailto: str | None, api_key: str | None) -> tuple[str | None, str | None]:
+    """Explicit args win; fall back to the env vars (mirrors the inspiration provider seam)."""
+    return (mailto or os.environ.get(CONTACT_ENV, "").strip() or None,
+            api_key or os.environ.get(KEY_ENV, "").strip() or None)
 
 
 def _http_get_json(url: str, *, timeout: float = 10.0, mailto: str | None = None) -> dict:
@@ -34,21 +42,26 @@ def _http_get_json(url: str, *, timeout: float = 10.0, mailto: str | None = None
         return json.loads(resp.read().decode("utf-8"))
 
 
-def _topics_url(query: str, mailto: str | None) -> str:
+def _topics_url(query: str, mailto: str | None, api_key: str | None = None) -> str:
     params = {"search": query, "per_page": 5}
     if mailto:
         params["mailto"] = mailto
+    if api_key:
+        params["api_key"] = api_key
     return f"{API_ROOT}/topics?" + urllib.parse.urlencode(params)
 
 
-def _count_url(expression: str, mailto: str | None) -> str:
+def _count_url(expression: str, mailto: str | None, api_key: str | None = None) -> str:
     params = {"filter": f"title_and_abstract.search:{expression}", "per_page": 1}
     if mailto:
         params["mailto"] = mailto
+    if api_key:
+        params["api_key"] = api_key
     return f"{API_ROOT}/works?" + urllib.parse.urlencode(params)
 
 
-def enrich(synonym_table: dict, *, mailto: str | None = None, mock: dict | None = None) -> dict:
+def enrich(synonym_table: dict, *, mailto: str | None = None, api_key: str | None = None,
+           mock: dict | None = None) -> dict:
     """Return an ``enriched_synonym_table@1`` payload: existing terms tagged ``llm`` plus, when
     reachable, OpenAlex topic terms tagged ``openalex``. Fail-open on any network problem.
 
@@ -57,9 +70,13 @@ def enrich(synonym_table: dict, *, mailto: str | None = None, mock: dict | None 
     """
     warnings: list[str] = []
     out_concepts = []
+    mailto, api_key = _credentials(mailto, api_key)
     offline = is_offline() and mock is None
     if offline:
         warnings.append("openalex enrich skipped: offline mode (SRAGENTS_OFFLINE)")
+    elif mock is None and not api_key:
+        warnings.append(f"no OpenAlex API token ({KEY_ENV}); trying keyless — "
+                        "requests may be rate-limited or rejected")
 
     for concept in synonym_table.get("concepts", []):
         cid = concept["concept_id"]
@@ -72,7 +89,7 @@ def enrich(synonym_table: dict, *, mailto: str | None = None, mock: dict | None 
             seen.add(key)
             terms.append({**t, "provenance": t.get("provenance", "llm")})
 
-        extra = _resolve_openalex_terms(cid, concept, mock, offline, mailto, warnings)
+        extra = _resolve_openalex_terms(cid, concept, mock, offline, mailto, api_key, warnings)
         for term, topic_ids in extra:
             if term in seen:
                 continue
@@ -88,7 +105,7 @@ def enrich(synonym_table: dict, *, mailto: str | None = None, mock: dict | None 
             "warnings": warnings}
 
 
-def _resolve_openalex_terms(cid, concept, mock, offline, mailto, warnings):
+def _resolve_openalex_terms(cid, concept, mock, offline, mailto, api_key, warnings):
     """Yield ``(term, topic_ids)`` pairs from a mock or a live Topics query. Fail-open."""
     if mock is not None:
         pairs = []
@@ -102,7 +119,7 @@ def _resolve_openalex_terms(cid, concept, mock, offline, mailto, warnings):
         return []
     label = concept.get("label") or cid
     try:
-        data = _http_get_json(_topics_url(label, mailto), mailto=mailto)
+        data = _http_get_json(_topics_url(label, mailto, api_key), mailto=mailto)
         pairs = []
         for topic in data.get("results", []):
             name = topic.get("display_name")
@@ -115,7 +132,7 @@ def _resolve_openalex_terms(cid, concept, mock, offline, mailto, warnings):
         return []
 
 
-def count(database_queries: dict, *, mailto: str | None = None,
+def count(database_queries: dict, *, mailto: str | None = None, api_key: str | None = None,
           mock: dict | None = None) -> dict:
     """Return ``{hit_counts: {openalex_total, per_concept}}`` for the OpenAlex query. Fail-open.
 
@@ -124,7 +141,7 @@ def count(database_queries: dict, *, mailto: str | None = None,
     if mock is not None:
         return {"hit_counts": {"openalex_total": mock.get("openalex_total"),
                                "per_concept": mock.get("per_concept", {})}}
-    warnings_total = None
+    mailto, api_key = _credentials(mailto, api_key)
     expr = None
     for q in database_queries.get("queries", []):
         if q.get("database") == "openalex":
@@ -134,7 +151,7 @@ def count(database_queries: dict, *, mailto: str | None = None,
         return {"hit_counts": {"openalex_total": None, "per_concept": {}},
                 "warning": "openalex count unavailable (offline or no openalex query)"}
     try:
-        data = _http_get_json(_count_url(expr, mailto), mailto=mailto)
+        data = _http_get_json(_count_url(expr, mailto, api_key), mailto=mailto)
         total = (data.get("meta") or {}).get("count")
         return {"hit_counts": {"openalex_total": total, "per_concept": {}}}
     except Exception as exc:  # noqa: BLE001 — fail-open by design
