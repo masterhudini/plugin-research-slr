@@ -10,8 +10,9 @@ def prepare(args):
     dq = io.hydrate(args.get("database_queries_ref"))
     cov = io.hydrate(args.get("coverage_report_ref"))
     audit = io.hydrate(args.get("query_audit_ref"))
-    return {"report": {"database_queries": dq, "coverage_report": cov, "query_audit": audit},
-            "report_markdown": reports.search_gate(dq, cov, audit)}
+    return reports.gate_payload(
+        reports.search_gate(dq, cov, audit),
+        report={"database_queries": dq, "coverage_report": cov, "query_audit": audit})
 
 
 def finalize(args):

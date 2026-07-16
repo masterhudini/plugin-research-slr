@@ -19,8 +19,8 @@ def prepare(args):
     if args.get("term_provenance"):
         review["term_provenance"] = args["term_provenance"]
     produced = io.produce("query_review", review, "query_review@1")
-    return {"ref": produced["ref"], "review": review,
-            "report_markdown": reports.query_gate(review, args.get("term_provenance"))}
+    return reports.gate_payload(reports.query_gate(review, args.get("term_provenance")),
+                                ref=produced["ref"], review=review)
 
 
 def finalize(args):

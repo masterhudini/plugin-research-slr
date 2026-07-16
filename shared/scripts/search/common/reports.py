@@ -8,6 +8,18 @@ orchestrator's only job is to print it verbatim before asking. Pure stdlib.
 """
 from __future__ import annotations
 
+# Rides in every gate-prepare RESULT so even an orchestrator running with a stale skill version
+# sees it at call time.
+PRINT_INSTRUCTION = ("REQUIRED: print the report_markdown field VERBATIM to the user as normal "
+                     "message text BEFORE asking for the gate decision. Do not summarize it and "
+                     "do not fold it into the decision prompt's option labels.")
+
+
+def gate_payload(report_markdown: str, **extra) -> dict:
+    """Assemble a gate-prepare result: the pre-rendered report + the print instruction + extras."""
+    return {"report_markdown": report_markdown,
+            "orchestrator_instruction": PRINT_INSTRUCTION, **extra}
+
 
 def _val(value) -> str:
     if value is None or value == "":

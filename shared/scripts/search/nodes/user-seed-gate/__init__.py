@@ -17,11 +17,8 @@ def prepare(args):
     dq = io.hydrate(args["database_queries_ref"])
     prompt = ("Provide paths to a handful (3-5) of known-relevant PDFs spanning the review's "
               "sub-topics; they will be moved into knowledge/seeds/<task_id>/ and kept isolated.")
-    return {
-        "query_snapshot": dq,
-        "prompt": prompt,
-        "report_markdown": reports.seed_gate(dq, prompt),
-    }
+    return reports.gate_payload(reports.seed_gate(dq, prompt),
+                                query_snapshot=dq, prompt=prompt)
 
 
 def scaffold(args):

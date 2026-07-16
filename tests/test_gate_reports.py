@@ -68,5 +68,7 @@ def test_gate_prepare_tools_return_report_markdown(sragents_tmp):
                              {"task_id": "t", "query_mode": "unified", **DQ})
     out = search_server.DISPATCH["search_seed_gate_prepare"]({"database_queries_ref": dq_ref})
     assert out["report_markdown"].startswith("## Seed gate")
+    assert out["orchestrator_instruction"] == reports.PRINT_INSTRUCTION
     out = search_server.DISPATCH["search_query_gate_prepare"]({"database_queries_ref": dq_ref})
     assert "```" in out["report_markdown"]
+    assert "VERBATIM" in out["orchestrator_instruction"]

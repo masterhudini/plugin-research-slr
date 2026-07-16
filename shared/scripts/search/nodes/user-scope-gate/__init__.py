@@ -6,8 +6,8 @@ from search.common import io, reports
 
 def prepare(args):
     consolidated = io.hydrate(args.get("consolidated_ref"))
-    return {"context": {"consolidated_concepts": consolidated},
-            "report_markdown": reports.scope_gate(consolidated)}
+    return reports.gate_payload(reports.scope_gate(consolidated),
+                                context={"consolidated_concepts": consolidated})
 
 
 def finalize(args):

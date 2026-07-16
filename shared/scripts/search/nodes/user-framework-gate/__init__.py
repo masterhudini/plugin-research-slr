@@ -8,8 +8,8 @@ def prepare(args):
     fc = io.hydrate(args["framework_choice_ref"])
     fq = io.hydrate(args["framed_question_ref"])
     qa = io.hydrate(args["question_analysis_ref"])
-    return {"report": framing.framework_gate_report(fc, fq, qa),
-            "report_markdown": reports.framework_gate(fc, fq, qa)}
+    return reports.gate_payload(reports.framework_gate(fc, fq, qa),
+                                report=framing.framework_gate_report(fc, fq, qa))
 
 
 def finalize(args):
