@@ -12,12 +12,19 @@ you never invent artifact content yourself.
 
 ## Semantic entry
 
-- Trigger on `/search <path-or-ref>` or any request to build an SLR search strategy from approved
-  research questions.
-- If the `research_questions_input@1` bundle (path or `artifact://` ref) is missing, ask for
-  exactly that and nothing else.
-- Start with `search_front_door` → `{ref, task_id}`. A validation error means the bundle is
-  malformed — show the errors and stop.
+- Trigger on `/search ...` or any request to build an SLR search strategy from approved research
+  questions.
+- The user rarely has a ready bundle — **assemble it yourself** from whatever they gave:
+  - **Questions in prose / a list / pasted text:** structure them into a
+    `research_questions_input@1` payload — `{task_id, questions: [{id, text}]}`. Keep each
+    question's wording VERBATIM (no rephrasing — that is a gate decision, not yours), assign ids
+    `q1..qN` in the given order, and derive a short kebab-case `task_id` from the topic (e.g.
+    `slr-mindfulness-adolescents`). Show the structured questions in one short block, then proceed.
+  - **A file path or `artifact://` ref:** pass it through as-is.
+  - Nothing resembling research questions at all → ask for the questions and nothing else.
+- Call `search_front_door` with `{"payload": {...}}` for an assembled bundle (no temp file needed)
+  or `{"path"/"ref": ...}` for one that already exists. It returns `{ref, task_id}`. A validation
+  error means the bundle is malformed — show the errors and stop.
 
 ## Hard rules
 
