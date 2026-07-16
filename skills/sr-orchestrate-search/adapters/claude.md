@@ -16,11 +16,9 @@ Call them exactly as named in the Sequence table.
 
 **Gates** happen in this conversation, in two strictly ordered steps:
 
-1. **Write the report into the conversation** as normal message text (markdown tables/code blocks)
-   — the full content listed for that gate in the Gates section. This step is not optional and
-   cannot be merged into step 2: option labels and descriptions of a structured question are far
-   too small to carry decompositions, query strings or coverage tables, and the user must be able
-   to read the report before any prompt appears.
+1. **Print the `report_markdown` field from the gate's prepare result verbatim** as normal message
+   text. No paraphrase, no summary, no skipping — the user reads THIS text to decide. You may add
+   a one-line intro in the user's language above it.
 2. Only then ask for the ONE decision (a structured question with the allowed options is fine
    here; free-text for query edits), and call the gate's finalize tool.
 

@@ -1,15 +1,15 @@
 """user-framework-gate: 3-part report, then approve or 3-way route_back. trace is generic."""
 from __future__ import annotations
 
-from search.common import framing, graph, io
+from search.common import framing, graph, io, reports
 
 
 def prepare(args):
-    return {"report": framing.framework_gate_report(
-        io.hydrate(args["framework_choice_ref"]),
-        io.hydrate(args["framed_question_ref"]),
-        io.hydrate(args["question_analysis_ref"]),
-    )}
+    fc = io.hydrate(args["framework_choice_ref"])
+    fq = io.hydrate(args["framed_question_ref"])
+    qa = io.hydrate(args["question_analysis_ref"])
+    return {"report": framing.framework_gate_report(fc, fq, qa),
+            "report_markdown": reports.framework_gate(fc, fq, qa)}
 
 
 def finalize(args):

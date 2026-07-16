@@ -3,15 +3,15 @@ from __future__ import annotations
 
 import time
 
-from search.common import graph, io
+from search.common import graph, io, reports
 
 
 def prepare(args):
-    return {"report": {
-        "database_queries": io.hydrate(args.get("database_queries_ref")),
-        "coverage_report": io.hydrate(args.get("coverage_report_ref")),
-        "query_audit": io.hydrate(args.get("query_audit_ref")),
-    }}
+    dq = io.hydrate(args.get("database_queries_ref"))
+    cov = io.hydrate(args.get("coverage_report_ref"))
+    audit = io.hydrate(args.get("query_audit_ref"))
+    return {"report": {"database_queries": dq, "coverage_report": cov, "query_audit": audit},
+            "report_markdown": reports.search_gate(dq, cov, audit)}
 
 
 def finalize(args):

@@ -1,11 +1,13 @@
 """user-scope-gate: eligibility filters + database selection (NO seeds). Builds search_scope@1."""
 from __future__ import annotations
 
-from search.common import io
+from search.common import io, reports
 
 
 def prepare(args):
-    return {"context": {"consolidated_concepts": io.hydrate(args.get("consolidated_ref"))}}
+    consolidated = io.hydrate(args.get("consolidated_ref"))
+    return {"context": {"consolidated_concepts": consolidated},
+            "report_markdown": reports.scope_gate(consolidated)}
 
 
 def finalize(args):
