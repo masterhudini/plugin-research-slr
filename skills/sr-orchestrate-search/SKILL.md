@@ -49,6 +49,11 @@ run the agent per the host adapter below → finalize (MCP). Agent workers retur
 `{status, artifact, summary, issues}`; pass `artifact` to the finalize tool and keep the returned
 ref.
 
+Finalize calls always take `{"artifact": <object>}` — a JSON object, never a stringified JSON.
+When a tool returns `error: <contract> invalid: ...`, the listed violations are in the ARTIFACT
+CONTENT: fix those fields and retry the same call shape. Do not start guessing other argument
+shapes, and do not bypass the tool by writing artifacts yourself.
+
 | # | Node | Kind | Drive it with |
 |---|------|------|---------------|
 | 1 | `sr-a01-select-framework` | agent | `search_framework_select_prepare(input_ref)` → agent → `search_framework_select_finalize` |

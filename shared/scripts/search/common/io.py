@@ -19,12 +19,25 @@ def hydrate(ref):
     return artifacts.hydrate(ref) if ref else None
 
 
+def _parse_if_json(value):
+    """LLM callers routinely stringify JSON arguments — decode such strings transparently."""
+    if isinstance(value, str):
+        stripped = value.strip()
+        if stripped.startswith("{") or stripped.startswith("["):
+            try:
+                return json.loads(stripped)
+            except json.JSONDecodeError:
+                return value
+    return value
+
+
 def front_door(path_or_ref_or_payload) -> dict:
     """Graph boundary: validate a research_questions_input bundle, store it, return ``{ref, task_id}``.
 
-    Accepts a JSON file path, an ``artifact://`` ref, or the payload dict itself.
+    Accepts the payload dict itself (also as a JSON string), an ``artifact://`` ref, or a JSON
+    file path.
     """
-    src = path_or_ref_or_payload
+    src = _parse_if_json(path_or_ref_or_payload)
     if isinstance(src, dict):
         payload = src
     elif isinstance(src, str) and src.startswith(artifacts.SCHEME):
@@ -53,14 +66,23 @@ def contract_type(contract_ref: str) -> str:
 
 
 def artifact_from(args: dict):
-    """Extract the produced artifact payload from a finalize call."""
+    """Extract the produced artifact payload from a finalize call.
+
+    Lenient towards LLM callers: ``artifact``/``payload`` given as a JSON string is decoded, an
+    ``envelope`` with inline produced payloads is unwrapped, and bare contract fields passed as
+    top-level arguments are treated as the artifact itself.
+    """
     if "artifact" in args:
-        return args["artifact"]
+        return _parse_if_json(args["artifact"])
     if "payload" in args:
-        return args["payload"]
-    env = args.get("envelope")
+        return _parse_if_json(args["payload"])
+    env = _parse_if_json(args.get("envelope"))
     if isinstance(env, dict):
         for item in env.get("produced", []):
             if isinstance(item, dict) and isinstance(item.get("payload"), dict):
                 return item["payload"]
-    raise ValueError("finalize call carries no artifact/payload/envelope produced payload")
+        raise ValueError("envelope carries no inline produced payload — pass {'artifact': <object>}")
+    bare = {k: v for k, v in args.items() if k not in ("artifact", "payload", "envelope")}
+    if bare:
+        return bare
+    raise ValueError("finalize call carries no artifact — pass {'artifact': <contract object>}")

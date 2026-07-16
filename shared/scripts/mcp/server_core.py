@@ -32,6 +32,14 @@ def make_handle(*, server_info, tools, dispatch, prompts=(), prompt_handler=None
                 protocol_version=PROTOCOL_VERSION):
     """Build a JSON-RPC ``handle(msg)`` for one server."""
     log_ns = server_info.get("name", "mcp")
+    # ONE audit log per server process — not per call — so a session reads as one chronology.
+    run_id = os.environ.get("SRAGENTS_RUN_ID", "unscoped")
+    audit_holder = []
+
+    def _audit():
+        if not audit_holder:
+            audit_holder.append(event_log.open_log(f"{run_id}-{log_ns}"))
+        return audit_holder[0]
 
     def handle(msg: dict):
         method = msg.get("method")
@@ -68,9 +76,8 @@ def make_handle(*, server_info, tools, dispatch, prompts=(), prompt_handler=None
             if fn is None:
                 return _error(mid, -32602, f"unknown tool {name!r}")
             arguments = params.get("arguments") or {}
-            run_id = os.environ.get("SRAGENTS_RUN_ID", "unscoped")
             node_id = os.environ.get("SRAGENTS_NODE_ID", "mcp-client")
-            audit = event_log.open_log(f"{run_id}-{log_ns}")
+            audit = _audit()
             audit.append(node_id, name, detail={"argument_keys": sorted(arguments)})
             t0 = time.perf_counter()
             try:

@@ -88,14 +88,38 @@ def _front_door(args):
     return io.front_door(args.get("payload") or args.get("path") or args.get("ref"))
 
 
+def _finalize_schema(output_contract: str) -> dict:
+    return {
+        "type": "object",
+        "properties": {"artifact": {
+            "type": "object",
+            "description": f"exactly one {output_contract} payload, as a JSON OBJECT "
+                           "(not a stringified JSON)",
+        }},
+        "required": ["artifact"],
+    }
+
+
+_FRONT_DOOR_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "payload": {"type": "object",
+                    "description": "inline research_questions_input@1 bundle "
+                                   "{task_id, questions:[{id,text}]} — preferred"},
+        "path": {"type": "string", "description": "filesystem path to a bundle JSON file"},
+        "ref": {"type": "string", "description": "artifact:// ref to a stored bundle"},
+    },
+}
+
+
 def _build_registry():
     dispatch, tools, problems = {}, [], []
     dispatch["search_front_door"] = _front_door
     tools.append({
         "name": "search_front_door",
         "description": "graph boundary :: validate and store a research_questions_input@1 bundle "
-                       "(path, artifact ref or inline payload); returns {ref, task_id}",
-        "inputSchema": {"type": "object"},
+                       "(inline payload, path or artifact ref); returns {ref, task_id}",
+        "inputSchema": _FRONT_DOOR_SCHEMA,
     })
     for node in graphs.nodes(_GRAPH):
         name = node["name"]
@@ -105,11 +129,16 @@ def _build_registry():
             if handler is None:
                 problems.append(f"{name}.{role} -> {tool}")
                 continue
+            generic_finalize = (role == "finalize" and node.get("kind") == "agent"
+                                and node.get("output_contract"))
             dispatch[tool] = handler
             tools.append({
                 "name": tool,
-                "description": f"{name} :: {role}",
-                "inputSchema": {"type": "object"},
+                "description": f"{name} :: {role}"
+                               + (f" — validate + store the agent's {node['output_contract']}"
+                                  if generic_finalize else ""),
+                "inputSchema": (_finalize_schema(node["output_contract"])
+                                if generic_finalize else {"type": "object"}),
             })
     if problems:
         raise RuntimeError("unresolved node operations (no handler): " + "; ".join(problems))
