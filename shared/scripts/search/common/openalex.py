@@ -24,11 +24,12 @@ def is_offline() -> bool:
     return os.environ.get("SRAGENTS_OFFLINE", "").strip().lower() in ("1", "true", "yes")
 
 
-def _http_get_json(url: str, *, timeout: float = 10.0) -> dict:
+def _http_get_json(url: str, *, timeout: float = 10.0, mailto: str | None = None) -> dict:
     parsed = urllib.parse.urlsplit(url)
     if parsed.scheme != "https" or parsed.hostname != _ALLOWED_HOST:
         raise ValueError(f"refusing non-allowlisted URL: {url!r}")
-    req = urllib.request.Request(url, headers={"User-Agent": "slr-search-agents (mailto:unset)"})
+    agent = f"slr-search-agents (mailto:{mailto or 'unset'})"
+    req = urllib.request.Request(url, headers={"User-Agent": agent})
     with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (host allowlisted)
         return json.loads(resp.read().decode("utf-8"))
 
@@ -101,7 +102,7 @@ def _resolve_openalex_terms(cid, concept, mock, offline, mailto, warnings):
         return []
     label = concept.get("label") or cid
     try:
-        data = _http_get_json(_topics_url(label, mailto))
+        data = _http_get_json(_topics_url(label, mailto), mailto=mailto)
         pairs = []
         for topic in data.get("results", []):
             name = topic.get("display_name")
@@ -133,7 +134,7 @@ def count(database_queries: dict, *, mailto: str | None = None,
         return {"hit_counts": {"openalex_total": None, "per_concept": {}},
                 "warning": "openalex count unavailable (offline or no openalex query)"}
     try:
-        data = _http_get_json(_count_url(expr, mailto))
+        data = _http_get_json(_count_url(expr, mailto), mailto=mailto)
         total = (data.get("meta") or {}).get("count")
         return {"hit_counts": {"openalex_total": total, "per_concept": {}}}
     except Exception as exc:  # noqa: BLE001 — fail-open by design
