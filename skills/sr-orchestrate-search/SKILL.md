@@ -70,9 +70,16 @@ ref.
 
 ## Gates — presentation and decisions
 
-At every gate: call its prepare tool, present the report **fully and readably** (the user decides
-on your rendering, so do not truncate what carries the decision), collect ONE explicit decision,
-call its finalize tool, then `search_trace` with `{node, action, task_id}`.
+At every gate: call its prepare tool, present the report **fully and readably**, collect ONE
+explicit decision, call its finalize tool, then `search_trace` with `{node, action, task_id}`.
+
+**Render first, ask second.** The full report must appear as conversation text BEFORE any decision
+prompt — a structured question's option labels are NOT the report. The user decides on your
+rendering, so nothing that carries the decision may be truncated or summarized away: at the
+framework gate that means the rationale AND every question's slot-by-slot decomposition AND the
+analyst's recommendations; at the query gate the complete query strings; at the search gate the
+per-seed coverage rows. Asking for a decision on a report the user has not seen is a gate
+violation.
 
 1. **user-framework-gate** (`search_framework_gate_prepare` → 3-part report). Show: chosen
    framework + rationale + heterogeneity flag; the per-question slot decompositions; the question

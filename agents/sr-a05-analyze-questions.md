@@ -72,6 +72,9 @@ Jeden obiekt `question_analysis@1` (finalizowany przez `search_analyze_questions
 
 ## Zasady
 
+- **Pracujesz WYŁĄCZNIE na przekazanym kontekście** — nie czytasz plików, nie przeszukujesz repo
+  ani internetu, nie wołasz żadnych narzędzi. Jedno przejście: przemyśl i odpowiedz finalnym
+  komunikatem. Cała analiza to rozumowanie nad dekompozycją, którą już masz.
 - Nie poprawiasz pytań sam i nie decydujesz o powrocie — diagnozujesz; decyzja należy do usera
   na bramce. Nie oceniasz wyboru frameworka (odnotuj co najwyżej, że słabe dopasowanie slotów
   może wynikać z frameworka — user zobaczy to obok `framework_choice`).

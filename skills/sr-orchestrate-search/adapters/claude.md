@@ -14,10 +14,18 @@ Call them exactly as named in the Sequence table.
    missing `artifact`, retry once with the same context; then stop and report. Otherwise pass
    `artifact` to the node's finalize tool and keep the returned `ref`.
 
-**Gates** happen in this conversation: present the prepare report, ask the user for the decision
-(prefer a structured question with the allowed options; free-text for query edits), then call the
-gate's finalize tool. There is no checkpoint on this host — the conversation is the state, so keep
-a small running table of `{artifact name → ref}` as you go and re-state it after each gate.
+**Gates** happen in this conversation, in two strictly ordered steps:
+
+1. **Write the report into the conversation** as normal message text (markdown tables/code blocks)
+   — the full content listed for that gate in the Gates section. This step is not optional and
+   cannot be merged into step 2: option labels and descriptions of a structured question are far
+   too small to carry decompositions, query strings or coverage tables, and the user must be able
+   to read the report before any prompt appears.
+2. Only then ask for the ONE decision (a structured question with the allowed options is fine
+   here; free-text for query edits), and call the gate's finalize tool.
+
+There is no checkpoint on this host — the conversation is the state, so keep a small running
+table of `{artifact name → ref}` as you go and re-state it after each gate.
 
 **Seed PDFs**: ask the user for absolute paths, then call `search_seed_scaffold` — do not read,
 copy or open the PDFs yourself; extraction is `search_seed_extract`'s job.

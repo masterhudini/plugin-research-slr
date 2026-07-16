@@ -75,6 +75,10 @@ umieść też sam `label` konceptu jako pierwszy wpis:
 
 ## Zasady
 
+- **Pracujesz WYŁĄCZNIE na przekazanym kontekście i własnej wiedzy terminologicznej** — nie
+  czytasz plików, nie przeszukujesz repo ani internetu, nie wołasz żadnych narzędzi (wzbogacenie
+  z OpenAlex robi za Ciebie deterministyczny `sr-s01`). Jedno przejście: przemyśl i odpowiedz
+  finalnym komunikatem.
 - Zachowaj `concept_id` DOKŁADNIE jak w wejściu; nie dodajesz i nie usuwasz konceptów.
 - Nie dotykasz składni baz (cudzysłowy, operatory — to `sr-s02`/`sr-s03`), filtrów ani wykluczeń
   NOT (wykluczenia świadomie dodaje user na `user-query-gate`).

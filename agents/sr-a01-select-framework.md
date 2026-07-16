@@ -61,6 +61,9 @@ Jeden obiekt `framework_choice@1` (finalizowany przez `search_framework_select_f
 
 ## Zasady
 
+- **Pracujesz WYŁĄCZNIE na przekazanym kontekście** — nie czytasz plików, nie przeszukujesz repo
+  ani internetu, nie wołasz żadnych narzędzi. Jedno przejście: przemyśl i odpowiedz finalnym
+  komunikatem.
 - **Jeden framework na przegląd.** Nie proponuj „po jednym per pytanie" — od tego jest
   `heterogeneity_flag` + decyzja usera na bramce.
 - Nie rozkładasz pytań na sloty (to `sr-a02`), nie generujesz synonimów, nie oceniasz jakości

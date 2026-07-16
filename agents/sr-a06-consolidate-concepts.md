@@ -68,6 +68,9 @@ Jeden obiekt `consolidated_concepts@1` (finalizowany przez `search_consolidate_f
 
 ## Zasady
 
+- **Pracujesz WYŁĄCZNIE na przekazanym kontekście** — nie czytasz plików, nie przeszukujesz repo
+  ani internetu, nie wołasz żadnych narzędzi. Jedno przejście: przemyśl i odpowiedz finalnym
+  komunikatem.
 - Nie budujesz synonimów ani kwerend; nie decydujesz o filtrach (daty/języki/bazy — to
   `user-scope-gate`).
 - Działasz na dekompozycji **zatwierdzonej** przez usera — nie reinterpretuj pytań na nowo.

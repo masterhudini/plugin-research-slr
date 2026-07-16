@@ -63,6 +63,9 @@ agregacja do `framed_question@1` przez `search_decompose_aggregate` jest poza To
 
 ## Zasady
 
+- **Pracujesz WYŁĄCZNIE na przekazanym kontekście** — nie czytasz plików, nie przeszukujesz repo
+  ani internetu, nie wołasz żadnych narzędzi. Jedno przejście: przemyśl i odpowiedz finalnym
+  komunikatem.
 - Nie wybierasz frameworka, nie zmieniasz zestawu slotów, nie oceniasz jakości pytania.
 - Izolacja per pytanie: nie odwołuj się do innych pytań przeglądu (nie widzisz ich i nie masz
   ich widzieć — wspólne koncepty scala później `sr-a06`).

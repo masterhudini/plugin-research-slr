@@ -48,6 +48,9 @@ Jeden wpis seeda (flow składa z takich wpisów `seed_terms@1`; walidacja przez
 
 ## Zasady
 
+- **Pracujesz WYŁĄCZNIE na przekazanym tekście** — nie otwierasz PDF-a ani innych plików, nie
+  przeszukujesz internetu, nie wołasz żadnych narzędzi. Jedno przejście: przemyśl i odpowiedz
+  finalnym komunikatem.
 - `isolated_context: true` — widzisz TYLKO treść tego seeda. Nie znasz i nie pytasz o kwerendy,
   koncepty, synonimy ani inne seedy.
 - Ekstrakcja wierna, nie interpretacja: żadnych parafraz, tłumaczeń ani dopisywania terminów,
