@@ -135,7 +135,7 @@ def agent_path(name: str) -> Path
 
 **Nie portujemy:** `engine.py` (generyczny run z reviewer), `revision.py` (ewent. sam `AttemptCounter`), `validate_state.py`.
 
-**DoD F1:** `pytest tests/test_core.py` — round-trip `store/hydrate`, `validate` na przykładach OK/FAIL, `graphs.load("search")` zwraca 16 węzłów, `paths` respektuje `SRAGENTS_HOME` (tmp).
+**DoD F1:** `pytest tests/test_core.py` — round-trip `store/hydrate`, `validate` na przykładach OK/FAIL, `graphs.load("search")` zwraca 17 węzłów, `paths` respektuje `SRAGENTS_HOME` (tmp).
 
 ---
 

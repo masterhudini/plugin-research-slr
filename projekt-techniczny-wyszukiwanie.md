@@ -320,8 +320,9 @@ coverage_report@1           { task_id, per_seed:[{ seed_id, covered:bool,
                               uncovered_concepts:[concept_id], matched_terms:[str] }],
                               summary:{ covered, total } }
 coverage_feedback@1         { task_id, under_covered_concepts:[{ concept_id, hint }] }  // BEZ literałów seedów
-approved_search_strategy@1  { task_id, framework, consolidated_concepts, final_queries:database_queries@1,
+approved_search_strategy@1  { task_id, framework, final_queries:database_queries@1,
                               filters, exclusions, coverage_report, query_audit, prisma_s_log, approved_at }
+                             // consolidated_concepts@1 NIE jest tu inline'owany — dostępny osobno przez secondary_exits
 envelope@1                  { schema_version, status, produced:[], summary, issues:[], metrics:{} }  // reuse
 ```
 
@@ -499,5 +500,5 @@ Zasada: **każdy skill/tool/moduł musi mieć węzeł, który go wywołuje** —
 - G10 — udokumentować ograniczenie: sanityzowany feedback = ślepe rozszerzanie.
 - G11 — taksonomia błędów (brak sieci / rate-limit / 0 wyników / pusty PDF / brak baz).
 
-**v1:** graf `search` (16 węzłów): framing → konsolidacja → jedna kwerenda → walidacja statyczna seedami; wyjście = kwerendy + PRISMA-S. Bazy: Scopus, WoS, GScholar, OpenAlex.
+**v1:** graf `search` (17 węzłów, w tym `sr-x0-external-feedback-intake` — zewnętrzny route-back poza zasięgiem zwykłego przebiegu): framing → konsolidacja → jedna kwerenda → walidacja statyczna seedami; wyjście = kwerendy + PRISMA-S. Bazy: Scopus, WoS, GScholar, OpenAlex.
 **v2:** G3–G11 wg priorytetu; walidacja dynamiczna (OpenAlex recall), wykonywanie kwerend w bazach otwartych, deskryptory z API (MeSH/ERIC), OCR seedów, pola seedów z metadanych/DOI.
