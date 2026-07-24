@@ -1,0 +1,23 @@
+{
+  "$id": "research_questions@1",
+  "title": "Boundary input: sr-protocol-fed research questions with a per-question type. Superset-compatible with research_questions_input@1 (drop question_type to get that shape).",
+  "x-major": 1,
+  "type": "object",
+  "required": ["task_id", "questions"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "text", "question_type"],
+        "properties": {
+          "id": {"type": "string"},
+          "text": {"type": "string"},
+          "question_type": {"type": "string"}
+        }
+      }
+    },
+    "meta": {"type": "object"}
+  }
+}

@@ -20,7 +20,8 @@ ANALYSIS = {"task_id": "t-lenient", "overall_verdict": "ok", "per_question": [
 def test_front_door_accepts_stringified_payload(sragents_tmp):
     out = io.front_door(json.dumps(BUNDLE))            # the exact failure mode from the run
     assert out == {"ref": "artifact://input/research_questions_input.json",
-                   "task_id": "t-lenient"}
+                   "task_id": "t-lenient", "search_scope_ref": None,
+                   "execution_profile": "search_v1"}
 
 
 def test_front_door_still_treats_plain_string_as_path(sragents_tmp):

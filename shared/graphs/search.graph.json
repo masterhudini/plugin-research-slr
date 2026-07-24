@@ -21,6 +21,19 @@
       "databases_supported": ["scopus", "wos", "gscholar", "openalex"],
       "synonym_language": "en",
       "seed": {"min_per_question": 3, "max_per_question": 5}
+    },
+    "search_v1_protocol_fed": {
+      "terminal_stage": "user-search-gate",
+      "implemented_terminal_stage": "user-search-gate",
+      "skip_nodes": ["user-scope-gate"],
+      "review_mode": "none",
+      "validation_mode": "static",
+      "query_mode": "unified",
+      "concurrency": "serial",
+      "databases_supported": ["scopus", "wos", "gscholar", "openalex"],
+      "synonym_language": "en",
+      "seed": {"min_per_question": 3, "max_per_question": 5},
+      "note": "Selected by search_front_door when the caller supplies search_scope@1 up front (protocol-fed intake, issue #7). user-scope-gate is skipped because its output (search_scope@1) is pre-approved and already present in state before the run starts."
     }
   },
   "isolation": {
@@ -47,6 +60,9 @@
   },
   "entry_node": "sr-a01-select-framework",
   "input_contract": "research_questions_input@1",
+  "alternate_input_contracts": {
+    "research_questions@1": "sr-protocol-fed intake (paired with search_scope@1); search_front_door normalizes it into research_questions_input@1 before sr-a01 runs, so sr-a01's own input_contract stays research_questions_input@1 and is unaffected."
+  },
   "exit_artifact": "approved_search_strategy@1",
   "nodes": [
     {
