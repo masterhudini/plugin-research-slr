@@ -10,7 +10,7 @@ import pytest
 from core import contracts, graph_check, graphs
 
 CONTRACTS_DIR = Path(__file__).resolve().parents[1] / "shared" / "contracts"
-EXPECTED_COUNT = 23
+EXPECTED_COUNT = 25
 
 
 @pytest.fixture(autouse=True)

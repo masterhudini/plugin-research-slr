@@ -89,6 +89,12 @@ shapes, and do not bypass the tool by writing artifacts yourself.
 | 15 | `sr-s05-coverage-check` | script | `search_coverage_check(seed_terms_ref, boolean_ref)` → report + sanitized feedback |
 | 16 | `user-search-gate` | gate | see Gates (exit) |
 
+**Not part of the run above** — `sr-x0-external-feedback-intake` (`search_external_feedback_intake`)
+is an external route-back entry point for other SR plugins (`sr-corpus`'s `hit_feedback@1`,
+`sr-screen`'s `term_feedback@1`, neither built yet), not something you call while orchestrating a
+run yourself. It normalizes either into `coverage_feedback@1` and re-enters at
+`sr-a03-build-synonyms`, same as node 15's own route_back.
+
 ## Gates — presentation and decisions
 
 At every gate: call its prepare tool, print its report, collect ONE explicit decision, call its

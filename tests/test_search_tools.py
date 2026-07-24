@@ -59,7 +59,7 @@ def test_tools_list_matches_graph_operations(srv):
 
 def test_handle_tools_list_over_jsonrpc(srv):
     resp = srv.HANDLE({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
-    assert len(resp["result"]["tools"]) == 38   # 37 graph ops + search_front_door
+    assert len(resp["result"]["tools"]) == 39   # 38 graph ops + search_front_door
 
 
 # ---- deterministic query pipeline ---------------------------------------

@@ -102,7 +102,7 @@ def test_mcp_server_boots_from_bundle(dist, sragents_tmp):
             init = rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
             assert init["result"]["serverInfo"]["name"] == "sr-search"
             tools = rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
-            assert len(tools["result"]["tools"]) == 38
+            assert len(tools["result"]["tools"]) == 39
             call = rpc({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {
                 "name": "search_front_door",
                 "arguments": {"payload": {"task_id": "t-f8",

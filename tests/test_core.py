@@ -61,9 +61,9 @@ def test_paths_respects_env(sragents_tmp):
 
 # ---- graphs loader -------------------------------------------------------
 
-def test_graph_loads_sixteen_nodes():
+def test_graph_loads_seventeen_nodes():
     m = graphs.load("search")
-    assert len(graphs.nodes(m)) == 16
+    assert len(graphs.nodes(m)) == 17
     assert graphs.entry_node(m) == "sr-a01-select-framework"
     assert graphs.input_contract(m) == "research_questions_input@1"
     assert graphs.exit_artifact(m) == "approved_search_strategy@1"
