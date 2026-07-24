@@ -1,9 +1,9 @@
 """Graph manifest loading + read helpers.
 
-``shared/graphs/<graph_id>.graph.json`` is the single source of truth for a plugin's graph. These
+``shared/graphs/search.graph.json`` is the single source of truth for the SLR search graph. These
 helpers load it and read its structure (nodes, operations -> MCP tool names, route_back edges,
-isolation block). They impose no behaviour — orchestration lives in the consuming plugin's own
-flow module. Pure stdlib.
+isolation block). They impose no behaviour — orchestration lives in ``search/search_flow.py``.
+Pure stdlib.
 """
 from __future__ import annotations
 
@@ -15,11 +15,11 @@ GRAPHS_DIR = ROOT / "shared" / "graphs"
 _SUFFIX = ".graph.json"
 
 
-def manifest_path(graph_id: str, graphs_dir: Path | None = None) -> Path:
+def manifest_path(graph_id: str = "search", graphs_dir: Path | None = None) -> Path:
     return (graphs_dir or GRAPHS_DIR) / f"{graph_id}{_SUFFIX}"
 
 
-def load(graph_id: str, graphs_dir: Path | None = None) -> dict:
+def load(graph_id: str = "search", graphs_dir: Path | None = None) -> dict:
     return json.loads(manifest_path(graph_id, graphs_dir).read_text(encoding="utf-8"))
 
 

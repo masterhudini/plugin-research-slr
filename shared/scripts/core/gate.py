@@ -4,8 +4,7 @@ A user-gate pauses the run: ``present`` builds the host-facing payload (the repo
 the user must make); ``resolve`` interprets the user's decisions into an ``action`` and, when the
 action names a route_back edge, the route_back mapping to follow. Freeze/validation of the produced
 artifact stays with the node's ``*_finalize`` MCP tool. The full sequencing (checkpoint, downstream
-re-run, isolation-safe feedback injection) lives in the consuming plugin's own flow module.
-Pure stdlib.
+re-run, isolation-safe feedback injection) lives in ``search/search_flow.py`` (F5). Pure stdlib.
 """
 from __future__ import annotations
 

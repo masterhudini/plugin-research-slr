@@ -5,7 +5,7 @@ Plugin agentowy dla **Claude Code + Codex** automatyzujący etap **wyszukiwania*
 ## Dokumenty (czytaj w tej kolejności)
 
 1. `spec-implementacja-wyszukiwanie.md` — **co budować**, fazami (F0–F9), z Definition of Done. To główna instrukcja.
-2. `shared/graphs/search.graph.json` — **źródło prawdy** grafu (17 węzłów, kontrakty, operacje, izolacja, route_back).
+2. `shared/graphs/search.graph.json` — **źródło prawdy** grafu (16 węzłów, kontrakty, operacje, izolacja, route_back).
 3. `projekt-techniczny-wyszukiwanie.md` — **dlaczego/jak**: kształty kontraktów (§6.3), flow danych (§6.2), opis węzłów (§4), rozszerzenia silnika (§8b), pętla iteracji (§8c), minimalny zestaw z inspiration (§8d).
 
 `procedura-slr.md` = tło metodyczne (rzadko potrzebne do kodu). `inspiration/` = działający plugin-wzorzec — **czytaj wskazane pliki**, nie kopiuj całości.

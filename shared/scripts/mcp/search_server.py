@@ -85,16 +85,8 @@ def _resolve(node: dict, role: str, module):
 
 
 def _front_door(args):
-    """Graph boundary (no node): standalone research_questions_input bundle, OR a protocol-fed
-    research_questions@1 + search_scope@1 pair — validate + store either, return {ref, task_id,
-    search_scope_ref, execution_profile}. io.front_door is the single place that decides which
-    shape it got (any protocol-fed kwarg present -> protocol-fed)."""
-    return io.front_door(
-        args.get("payload") or args.get("path") or args.get("ref"),
-        research_questions=args.get("research_questions"),
-        research_questions_ref=args.get("research_questions_ref"),
-        search_scope=args.get("search_scope"),
-        search_scope_ref=args.get("search_scope_ref"))
+    """Graph boundary (no node): validate + store the research_questions_input bundle."""
+    return io.front_door(args.get("payload") or args.get("path") or args.get("ref"))
 
 
 def _finalize_schema(output_contract: str) -> dict:
@@ -114,22 +106,9 @@ _FRONT_DOOR_SCHEMA = {
     "properties": {
         "payload": {"type": "object",
                     "description": "inline research_questions_input@1 bundle "
-                                   "{task_id, questions:[{id,text}]} — standalone, preferred"},
-        "path": {"type": "string", "description": "filesystem path to a standalone bundle JSON file"},
-        "ref": {"type": "string", "description": "artifact:// ref to a stored standalone bundle"},
-        "research_questions": {"type": "object",
-                               "description": "protocol-fed: inline research_questions@1 bundle "
-                                              "{task_id, questions:[{id,text,question_type}]} — "
-                                              "pass together with search_scope/search_scope_ref"},
-        "research_questions_ref": {"type": "string",
-                                   "description": "protocol-fed: artifact:// ref to a stored "
-                                                  "research_questions@1 bundle"},
-        "search_scope": {"type": "object",
-                         "description": "protocol-fed: inline search_scope@1 bundle — pass "
-                                        "together with research_questions/research_questions_ref"},
-        "search_scope_ref": {"type": "string",
-                             "description": "protocol-fed: artifact:// ref to a stored "
-                                            "search_scope@1 bundle"},
+                                   "{task_id, questions:[{id,text}]} — preferred"},
+        "path": {"type": "string", "description": "filesystem path to a bundle JSON file"},
+        "ref": {"type": "string", "description": "artifact:// ref to a stored bundle"},
     },
 }
 
@@ -139,10 +118,8 @@ def _build_registry():
     dispatch["search_front_door"] = _front_door
     tools.append({
         "name": "search_front_door",
-        "description": "graph boundary :: standalone (validate and store a "
-                       "research_questions_input@1 bundle: inline payload, path or artifact ref) "
-                       "OR protocol-fed (research_questions@1 + search_scope@1, inline or by ref); "
-                       "returns {ref, task_id, search_scope_ref, execution_profile}",
+        "description": "graph boundary :: validate and store a research_questions_input@1 bundle "
+                       "(inline payload, path or artifact ref); returns {ref, task_id}",
         "inputSchema": _FRONT_DOOR_SCHEMA,
     })
     for node in graphs.nodes(_GRAPH):

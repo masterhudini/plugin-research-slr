@@ -199,7 +199,7 @@ runtime and never shipped. See `requirements-dev.txt` for the (dev-only) pytest 
 Read in this order when working on the plugin itself:
 
 1. `spec-implementacja-wyszukiwanie.md` — what to build, phased (F0-F9), with Definition of Done.
-2. `shared/graphs/search.graph.json` — source of truth for the graph (17 nodes, contracts,
+2. `shared/graphs/search.graph.json` — source of truth for the graph (16 nodes, contracts,
    operations, isolation, route_back).
 3. `projekt-techniczny-wyszukiwanie.md` — why/how: contract shapes (§6.3), data flow (§6.2), node
    descriptions (§4), engine extensions (§8b), the iteration loop (§8c), the minimal subset taken

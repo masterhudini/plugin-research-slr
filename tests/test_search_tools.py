@@ -59,7 +59,7 @@ def test_tools_list_matches_graph_operations(srv):
 
 def test_handle_tools_list_over_jsonrpc(srv):
     resp = srv.HANDLE({"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
-    assert len(resp["result"]["tools"]) == 39   # 38 graph ops + search_front_door
+    assert len(resp["result"]["tools"]) == 38   # 37 graph ops + search_front_door
 
 
 # ---- deterministic query pipeline ---------------------------------------
@@ -193,16 +193,3 @@ def test_strategy_finalize_iterate_routes_back(srv):
     out = srv.DISPATCH["search_strategy_finalize"]({"decisions": {"coverage_gap_handling": "iterate_synonyms"}})
     assert out["route_back"]["target"] == "sr-a03-build-synonyms"
     assert out["route_back"]["via_contract"] == "coverage_feedback@1"
-
-
-def test_strategy_finalize_drops_consolidated_concepts(srv):
-    dq_ref = _store("in/dq.json", {"task_id": "t", "query_mode": "unified",
-                                   "queries": [{"database": "scopus", "query_string": "x",
-                                               "char_count": 1}]})
-    out = srv.DISPATCH["search_strategy_finalize"]({
-        "decisions": {}, "task_id": "t", "framework": "pico",
-        "database_queries_ref": dq_ref,
-        "consolidated_ref": _store("in/consolidated_concepts.json", _mock("consolidated_concepts")),
-    })
-    strategy = _valid(out["ref"], "approved_search_strategy@1")
-    assert "consolidated_concepts" not in strategy

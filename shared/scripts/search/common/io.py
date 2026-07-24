@@ -13,10 +13,6 @@ from pathlib import Path
 from core import artifacts, contracts
 
 INPUT_CONTRACT = "research_questions_input@1"
-PROTOCOL_QUESTIONS_CONTRACT = "research_questions@1"
-PROTOCOL_SCOPE_CONTRACT = "search_scope@1"
-STANDALONE_EXECUTION_PROFILE = "search_v1"
-PROTOCOL_FED_EXECUTION_PROFILE = "search_v1_protocol_fed"
 
 
 def hydrate(ref):
@@ -35,64 +31,12 @@ def _parse_if_json(value):
     return value
 
 
-def _normalize_protocol_questions(rq: dict) -> dict:
-    """``research_questions@1`` -> the ``research_questions_input@1`` shape (drop question_type)."""
-    normalized = {
-        "task_id": rq["task_id"],
-        "questions": [{"id": q["id"], "text": q["text"]} for q in rq["questions"]],
-    }
-    if "meta" in rq:
-        normalized["meta"] = rq["meta"]
-    return normalized
+def front_door(path_or_ref_or_payload) -> dict:
+    """Graph boundary: validate a research_questions_input bundle, store it, return ``{ref, task_id}``.
 
-
-def _hydrate_or_use(inline, ref):
-    return _parse_if_json(inline) if inline is not None else artifacts.hydrate(ref)
-
-
-def front_door(path_or_ref_or_payload=None, *, research_questions=None, research_questions_ref=None,
-              search_scope=None, search_scope_ref=None) -> dict:
-    """Graph boundary: accept either the standalone ``research_questions_input@1`` shape or a
-    protocol-fed ``research_questions@1`` + ``search_scope@1`` pair; store the normalized bundle,
-    return ``{ref, task_id, search_scope_ref, execution_profile}``.
-
-    Standalone: ``path_or_ref_or_payload`` is the payload dict itself (also as a JSON string), an
-    ``artifact://`` ref, or a JSON file path. ``search_scope_ref`` is ``None`` and
-    ``execution_profile`` is ``"search_v1"`` (``user-scope-gate`` runs unchanged).
-
-    Protocol-fed (sr-protocol already ran): pass ``research_questions``/``research_questions_ref``
-    together with ``search_scope``/``search_scope_ref`` (inline payload or stored ref, either
-    combination). Both are validated against their own contracts; the questions are normalized
-    into the exact ``research_questions_input@1`` shape sr-a01..sr-a06 already consume, unchanged.
-    ``execution_profile`` is ``"search_v1_protocol_fed"`` — the scope is pre-approved, so
-    ``user-scope-gate`` is skipped (``execution_profiles.skip_nodes`` in the graph manifest).
+    Accepts the payload dict itself (also as a JSON string), an ``artifact://`` ref, or a JSON
+    file path.
     """
-    protocol_fed = any([research_questions, research_questions_ref, search_scope, search_scope_ref])
-    if protocol_fed:
-        if not (research_questions or research_questions_ref):
-            raise ValueError("protocol-fed front_door needs research_questions or research_questions_ref")
-        if not (search_scope or search_scope_ref):
-            raise ValueError("protocol-fed front_door needs search_scope or search_scope_ref")
-
-        rq = _hydrate_or_use(research_questions, research_questions_ref)
-        rq_res = contracts.validate(rq, PROTOCOL_QUESTIONS_CONTRACT)
-        if not rq_res["ok"]:
-            raise ValueError(f"{PROTOCOL_QUESTIONS_CONTRACT} invalid: " + "; ".join(rq_res["errors"]))
-
-        scope = _hydrate_or_use(search_scope, search_scope_ref)
-        scope_res = contracts.validate(scope, PROTOCOL_SCOPE_CONTRACT)
-        if not scope_res["ok"]:
-            raise ValueError(f"{PROTOCOL_SCOPE_CONTRACT} invalid: " + "; ".join(scope_res["errors"]))
-
-        payload = _normalize_protocol_questions(rq)
-        res = contracts.validate(payload, INPUT_CONTRACT)
-        if not res["ok"]:
-            raise ValueError(f"{INPUT_CONTRACT} invalid: " + "; ".join(res["errors"]))
-        ref = artifacts.store("input/research_questions_input.json", payload)
-        scope_ref = search_scope_ref or artifacts.store("input/search_scope.json", scope)
-        return {"ref": ref, "task_id": payload["task_id"], "search_scope_ref": scope_ref,
-                "execution_profile": PROTOCOL_FED_EXECUTION_PROFILE}
-
     src = _parse_if_json(path_or_ref_or_payload)
     if isinstance(src, dict):
         payload = src
@@ -104,8 +48,7 @@ def front_door(path_or_ref_or_payload=None, *, research_questions=None, research
     if not res["ok"]:
         raise ValueError(f"{INPUT_CONTRACT} invalid: " + "; ".join(res["errors"]))
     ref = artifacts.store("input/research_questions_input.json", payload)
-    return {"ref": ref, "task_id": payload.get("task_id"), "search_scope_ref": None,
-            "execution_profile": STANDALONE_EXECUTION_PROFILE}
+    return {"ref": ref, "task_id": payload.get("task_id")}
 
 
 def produce(relname: str, payload: dict, contract_ref: str) -> dict:

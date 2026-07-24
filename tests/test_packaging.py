@@ -38,24 +38,6 @@ def test_host_specific_layout(dist):
     assert (codex / ".codex-plugin" / "plugin.json").is_file()
 
 
-def test_vendored_core_present_and_importable_in_both_bundles(dist):
-    core_files = {"__init__.py", "artifacts.py", "contracts.py", "event_log.py", "gate.py",
-                  "graph_check.py", "graphs.py", "handoff.py", "locators.py", "paths.py",
-                  "state.py", "VENDORED.md"}
-    for host in ("claude", "codex"):
-        core_dir = _plugin(dist, host) / "shared" / "scripts" / "core"
-        assert core_dir.is_dir()
-        assert core_files <= {p.name for p in core_dir.iterdir()}
-
-        code = (
-            "import sys; sys.path.insert(0, %r)\n"
-            "from core import artifacts, contracts, event_log, gate, graph_check, graphs, "
-            "handoff, locators, paths, state\n"
-        ) % str(core_dir.parent)
-        result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
-        assert result.returncode == 0, f"{host}: shared/scripts/core not importable: {result.stderr}"
-
-
 def test_adapters_rendered_no_placeholders(dist):
     for host in ("claude", "codex"):
         plugin = _plugin(dist, host)
@@ -102,7 +84,7 @@ def test_mcp_server_boots_from_bundle(dist, sragents_tmp):
             init = rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
             assert init["result"]["serverInfo"]["name"] == "sr-search"
             tools = rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
-            assert len(tools["result"]["tools"]) == 39
+            assert len(tools["result"]["tools"]) == 38
             call = rpc({"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {
                 "name": "search_front_door",
                 "arguments": {"payload": {"task_id": "t-f8",

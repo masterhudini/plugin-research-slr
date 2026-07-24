@@ -23,17 +23,8 @@ you never invent artifact content yourself.
   - **A file path or `artifact://` ref:** pass it through as-is.
   - Nothing resembling research questions at all → ask for the questions and nothing else.
 - Call `search_front_door` with `{"payload": {...}}` for an assembled bundle (no temp file needed)
-  or `{"path"/"ref": ...}` for one that already exists. It returns `{ref, task_id, search_scope_ref,
-  execution_profile}`. A validation error means the bundle is malformed — show the errors and stop.
-- **Already ran sr-protocol?** If the user hands you its output — `research_questions@1` (adds
-  `question_type` per question) + `search_scope@1` — pass BOTH to `search_front_door` instead:
-  `{"research_questions"/"research_questions_ref": ..., "search_scope"/"search_scope_ref": ...}`.
-  It normalizes the questions into the same internal shape and returns
-  `execution_profile: "search_v1_protocol_fed"` with a `search_scope_ref` already set — that scope
-  is pre-approved, so **skip node 6 (`user-scope-gate`) entirely** and feed the returned
-  `search_scope_ref` straight to `sr-s02-build-boolean`'s `scope_ref`. Standalone bundles (no
-  sr-protocol run) get `execution_profile: "search_v1"` back and go through every gate as below,
-  `user-scope-gate` included.
+  or `{"path"/"ref": ...}` for one that already exists. It returns `{ref, task_id}`. A validation
+  error means the bundle is malformed — show the errors and stop.
 - **OpenAlex credentials — ask ONCE, right after the front door:** a contact e-mail (polite pool)
   and the FREE OpenAlex API token (https://openalex.org — account settings). Both are optional and
   never block the run: without them enrichment/count degrade fail-open (keyless requests may be
@@ -77,7 +68,7 @@ shapes, and do not bypass the tool by writing artifacts yourself.
 | 3 | `sr-a05-analyze-questions` | agent | `search_analyze_questions_prepare(framed_question_ref)` → agent → `search_analyze_questions_finalize` |
 | 4 | `user-framework-gate` | gate | see Gates |
 | 5 | `sr-a06-consolidate-concepts` | agent | `search_consolidate_prepare(framed_question_ref)` → agent → `search_consolidate_finalize` |
-| 6 | `user-scope-gate` | gate | see Gates — **skip if the front door returned `execution_profile: "search_v1_protocol_fed"`** (scope pre-approved by sr-protocol) |
+| 6 | `user-scope-gate` | gate | see Gates |
 | 7 | `sr-a03-build-synonyms` | agent | `search_synonyms_prepare(consolidated_ref[, coverage_feedback_ref])` → agent → `search_synonyms_finalize` |
 | 8 | `sr-s01-openalex-enrich` | script | `search_openalex_enrich(synonym_table_ref)` — fail-open offline |
 | 9 | `sr-s02-build-boolean` | script | `search_build_boolean(enriched_ref, scope_ref, consolidated_ref[, query_edit_ref])` |
@@ -88,14 +79,6 @@ shapes, and do not bypass the tool by writing artifacts yourself.
 | 14 | `sr-a04-seed-fields` | agent, fan-out per seed | `search_seed_fields_prepare(pdf_extract_ref)` per extract → agent per seed → assemble `{task_id, seeds:[...]}` → `search_seed_fields_finalize` once |
 | 15 | `sr-s05-coverage-check` | script | `search_coverage_check(seed_terms_ref, boolean_ref)` → report + sanitized feedback |
 | 16 | `user-search-gate` | gate | see Gates (exit) |
-
-**Not part of the run above** — `sr-x0-external-feedback-intake` (`search_external_feedback_intake`)
-is an external route-back entry point for other SR plugins (`sr-corpus`'s `hit_feedback@1`,
-`sr-screen`'s `term_feedback@1`, neither built yet), not something you call while orchestrating a
-run yourself. It normalizes either into `coverage_feedback@1` and re-enters at
-`sr-a03-build-synonyms`, same as node 15's own route_back. `hit_feedback@1` rows signalling
-`too_many` are silently dropped (broadening synonyms doesn't help a query with too many hits, and
-`coverage_feedback@1` has no "narrow" slot) — only `too_few` rows turn into a broaden-synonyms hint.
 
 ## Gates — presentation and decisions
 

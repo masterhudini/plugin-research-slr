@@ -27,7 +27,6 @@ class State:
     graph_id: str = "search"
     iterations: dict[str, int] = field(default_factory=dict)
     cursor: int = 0                 # position in the graph sequence (for pause/resume)
-    execution_profile: str = "search_v1"  # selects execution_profiles.skip_nodes for this run
 
     def put(self, name: str, ref: str) -> None:
         """Record the artifact ref produced under logical ``name`` (e.g. ``framed_question@1``)."""
@@ -53,7 +52,6 @@ class State:
             "resume_token": self.resume_token,
             "iterations": dict(self.iterations),
             "cursor": self.cursor,
-            "execution_profile": self.execution_profile,
         }
 
     @classmethod
@@ -66,7 +64,6 @@ class State:
             graph_id=data.get("graph_id", "search"),
             iterations=dict(data.get("iterations", {})),
             cursor=data.get("cursor", 0),
-            execution_profile=data.get("execution_profile", "search_v1"),
         )
 
     # ---- checkpointing (pause/resume) -------------------------------------

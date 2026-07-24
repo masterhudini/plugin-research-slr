@@ -248,6 +248,7 @@ def _gate_finalize(node: dict, st, decisions: dict) -> dict:
             "decisions": decisions, "task_id": st.task_id,
             "framework": _framework_name(st),
             "database_queries_ref": R("database_queries@1"),
+            "consolidated_ref": R("consolidated_concepts@1"),
             "coverage_report_ref": R("coverage_report@1"),
             "query_audit_ref": R("query_audit@1"),
             "prisma_ref": R("prisma_s_log"),
@@ -257,30 +258,22 @@ def _gate_finalize(node: dict, st, decisions: dict) -> dict:
 
 # ---- front door + main loop ---------------------------------------------
 
-def front_door(path_or_ref: str | None = None, **protocol_kwargs) -> dict:
-    """Validate a research_questions_input bundle (standalone) or a research_questions@1 +
-    search_scope@1 pair (protocol-fed, via ``research_questions``/``research_questions_ref`` +
-    ``search_scope``/``search_scope_ref`` kwargs), store it, return ``{ref, task_id,
-    search_scope_ref, execution_profile}``. See ``search.common.io.front_door``."""
+def front_door(path_or_ref: str) -> dict:
+    """Validate a research_questions_input bundle, store it, return ``{ref, task_id}``."""
     from search.common import io
-    return io.front_door(path_or_ref, **protocol_kwargs)
+    return io.front_door(path_or_ref)
 
 
 def run(input_ref: str | None = None, *, node_runner: Callable, gate_handler: Callable | None = None,
         pause_on_gate: bool = False, resume_token: str | None = None,
-        decisions: dict | None = None, options: dict | None = None, max_iterations: int = 5,
-        search_scope_ref: str | None = None, execution_profile: str | None = None) -> dict:
+        decisions: dict | None = None, options: dict | None = None, max_iterations: int = 5) -> dict:
     """Drive the search graph. See the module docstring for semantics.
 
     ``decisions`` is a map ``{gate_node_name: decision_dict}``. ``pause_on_gate`` checkpoints and
     returns ``awaiting_user`` at any gate lacking a decision; resume with ``resume_token`` + the
     gate's ``decisions``. ``options`` carries deterministic mock inputs (OpenAlex mocks, seed text
-    overrides). ``search_scope_ref`` + ``execution_profile`` come from a protocol-fed
-    ``front_door()`` call: when set, ``search_scope@1`` is pre-populated and
-    ``execution_profile``'s ``skip_nodes`` (graph manifest) bypasses the nodes it names — e.g.
-    ``user-scope-gate`` on the protocol-fed profile — instead of running them. Returns
-    ``{status: completed, output_ref}`` on approval, ``awaiting_user`` on pause, or
-    ``{status: aborted}``.
+    overrides). Returns ``{status: completed, output_ref}`` on approval, ``awaiting_user`` on pause,
+    or ``{status: aborted}``.
     """
     opts = options or {}
     decisions = dict(decisions or {})
@@ -296,12 +289,8 @@ def run(input_ref: str | None = None, *, node_runner: Callable, gate_handler: Ca
             raise ValueError(f"{INPUT_CONTRACT} invalid: " + "; ".join(res["errors"]))
         st = state_mod.State(task_id=rqi.get("task_id", "task"))
         st.put(INPUT_CONTRACT, input_ref)
-        st.execution_profile = execution_profile or _GRAPH["default_execution_profile"]
-        if search_scope_ref:
-            st.put("search_scope@1", search_scope_ref)
 
     log = event_log.open_log(GRAPH_ID, run_id=st.resume_token)
-    skip_nodes = set(_GRAPH["execution_profiles"][st.execution_profile].get("skip_nodes", []))
 
     while st.cursor < len(_SEQUENCE):
         node = _node(_SEQUENCE[st.cursor])
@@ -309,15 +298,6 @@ def run(input_ref: str | None = None, *, node_runner: Callable, gate_handler: Ca
 
         if name in SEED_CACHE_NODES and st.get(node.get("output_contract")):
             log.append(name, "cache_skip", detail={"reason": "seed artifact unchanged"})
-            st.cursor += 1
-            continue
-
-        if name in skip_nodes:
-            if not st.get(node.get("output_contract")):
-                raise ValueError(
-                    f"execution_profile {st.execution_profile!r} skips {name!r} but its output "
-                    f"{node.get('output_contract')!r} was never supplied")
-            log.append(name, "profile_skip", detail={"profile": st.execution_profile})
             st.cursor += 1
             continue
 

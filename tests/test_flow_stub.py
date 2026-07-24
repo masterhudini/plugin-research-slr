@@ -119,7 +119,6 @@ def test_full_run_reaches_approved_strategy(flow_env, sragents_tmp):
     assert out["status"] == "completed"
     strategy = artifacts.hydrate(out["output_ref"])
     assert contracts.validate(strategy, "approved_search_strategy@1")["ok"]
-    assert "consolidated_concepts" not in strategy   # boundary output cleanup: dropped, not inlined
     assert strategy["framework"] == "pico"
     assert strategy["not_executed"] is True
     dbs = [q["database"] for q in strategy["final_queries"]["queries"]]
@@ -131,42 +130,6 @@ def test_full_run_reaches_approved_strategy(flow_env, sragents_tmp):
     assert artifacts.hydrate(out["handoff"]["ref"]) == strategy   # handoffs/ copy of the approved bundle
     assert calls["sr-a02-decompose-questions"] == 1         # 1 question -> 1 fanout task
     assert calls["sr-a04-seed-fields"] == 1
-
-
-def test_protocol_fed_run_skips_user_scope_gate(flow_env, sragents_tmp):
-    """issue #7: a protocol-fed run (research_questions@1 + search_scope@1 already approved)
-    never visits user-scope-gate — execution_profiles.skip_nodes bypasses it — while still
-    honoring the pre-supplied search_scope@1 downstream (database selection)."""
-    from core import artifacts, contracts
-    from search.common import io
-
-    protocol_questions = {"task_id": TASK, "questions": [
-        {"id": "q1", "text": "Does mindfulness reduce anxiety in adolescents?",
-         "question_type": "causal"}]}
-    scope = {"task_id": TASK, "databases": ["scopus", "openalex"],
-            "filters_for_query": {"date_from": "2010", "languages": ["en"]},
-            "criteria_for_screening": ["adolescent population"]}
-    front = io.front_door(research_questions=protocol_questions, search_scope=scope)
-    assert front["execution_profile"] == "search_v1_protocol_fed"
-    assert front["search_scope_ref"]
-
-    gates_visited = []
-
-    def handler(node, report):
-        gates_visited.append(node["name"])
-        return dict(GATE_DECISIONS[node["name"]])
-
-    calls = {}
-    out = flow_env.run(front["ref"], node_runner=make_runner(flow_env, calls), gate_handler=handler,
-                       options=OPTS, search_scope_ref=front["search_scope_ref"],
-                       execution_profile=front["execution_profile"])
-
-    assert out["status"] == "completed"
-    assert "user-scope-gate" not in gates_visited
-    strategy = artifacts.hydrate(out["output_ref"])
-    assert contracts.validate(strategy, "approved_search_strategy@1")["ok"]
-    dbs = [q["database"] for q in strategy["final_queries"]["queries"]]
-    assert dbs == ["scopus", "openalex"]   # pre-supplied search_scope@1 honored downstream
 
 
 def test_pause_and_resume_at_gates(flow_env, sragents_tmp):

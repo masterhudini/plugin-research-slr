@@ -1,9 +1,9 @@
 """Shared MCP JSON-RPC plumbing (stdio, newline-delimited, pure stdlib).
 
-One reusable scaffold for a consuming plugin's MCP server: builds a ``handle(msg)`` from a tool
-registry + dispatch, and runs the stdin loop. The server owns its tools/dispatch; this module owns
-only the protocol and wraps every ``tools/call`` in an ``event_log`` audit span. Env vars use the
-``SRAGENTS_*`` namespace. Pure stdlib.
+One reusable scaffold for the ``sr-search`` server: builds a ``handle(msg)`` from a tool registry
++ dispatch, and runs the stdin loop. The server owns its tools/dispatch; this module owns only the
+protocol and wraps every ``tools/call`` in an ``event_log`` audit span. Ported 1:1 from the
+inspiration pattern (env vars renamed to ``SRAGENTS_*``). Pure stdlib.
 """
 from __future__ import annotations
 
