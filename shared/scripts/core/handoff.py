@@ -1,8 +1,8 @@
 """Typed exit-bundle emit (◑ trimmed subset of the inspiration handoff seam).
 
-The search graph ends by freezing its result into a product dict; ``emit_handoff`` validates that
-dict against its declared contract (e.g. ``approved_search_strategy@1``), stores it in the artifact
-store and returns a typed descriptor ``{type, schema_version, ref}`` for a future screening graph.
+A graph ends by freezing its result into a product dict; ``emit_handoff`` validates that dict
+against its declared contract (e.g. ``approved_search_strategy@1``), stores it in the artifact
+store and returns a typed descriptor ``{type, schema_version, ref}`` for a downstream graph.
 We keep only emit (+ a light loader for symmetry); the reviewer/revision machinery is not ported.
 Pure stdlib.
 """

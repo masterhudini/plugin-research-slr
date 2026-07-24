@@ -1,4 +1,4 @@
-"""Runtime locations for the SLR search graph.
+"""Runtime locations for a plugin's graph run.
 
 Machine artifacts (drafts, logs, hydrated artifacts) live in the USER'S PROJECT (the cwd where
 the plugin is invoked) under ``.sragents/`` so they sit with the user's work and survive across

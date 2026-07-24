@@ -1,6 +1,6 @@
-"""Static coherence checker for the SLR search graph manifest (single source of truth).
+"""Static coherence checker for a graph manifest (single source of truth for one plugin graph).
 
-Seven rules (spec §9 / CLAUDE.md graph_check):
+Seven rules:
 
   1. Every ``sequence`` entry is a real node; ``sequence`` is a valid serial topological order of
      ``depends_on``; node names are unique and every node appears in ``sequence``.
@@ -10,11 +10,11 @@ Seven rules (spec §9 / CLAUDE.md graph_check):
   4. Every ``kind:"agent"`` node has a physical ``agents/<name>.md`` file.
   5. Isolation: no ``forbidden_node`` consumes/loads/produces a ``restricted_artifact``.
   6. Every ``route_back`` target exists; every ``via_contract`` is a registered contract.
-  7. Every node operation maps to a tool registered in the search MCP server.
+  7. Every node operation maps to a tool registered in the consuming plugin's MCP server.
 
-Rules 2, 6b and 7 depend on registries that come online in later phases (F2 contracts, F4 MCP
-tools): pass ``registered_contracts`` / ``mcp_tools`` to enable them; when ``None`` they are
-skipped, so ``check(manifest)`` runs the purely-structural rules (1, 3, 4, 5, 6a) from F1 on.
+Rules 2, 6b and 7 depend on registries the caller may not have online yet: pass
+``registered_contracts`` / ``mcp_tools`` to enable them; when ``None`` they are skipped, so
+``check(manifest)`` runs the purely-structural rules (1, 3, 4, 5, 6a) on their own.
 Pure stdlib, offline, deterministic.
 """
 from __future__ import annotations
