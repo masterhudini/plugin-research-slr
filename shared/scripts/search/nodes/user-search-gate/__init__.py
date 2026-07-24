@@ -26,7 +26,6 @@ def finalize(args):
     payload = {
         "task_id": args.get("task_id") or dq.get("task_id"),
         "framework": args.get("framework"),
-        "consolidated_concepts": io.hydrate(args.get("consolidated_ref")) or {},
         "final_queries": dq,
         "filters": args.get("filters", {}),
         "exclusions": args.get("exclusions", []),

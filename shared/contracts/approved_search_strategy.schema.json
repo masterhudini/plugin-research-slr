@@ -7,7 +7,6 @@
   "properties": {
     "task_id": {"type": "string"},
     "framework": {"type": "string", "enum": ["pico", "pico_qual", "spider", "spice"]},
-    "consolidated_concepts": {"type": "object"},
     "final_queries": {
       "type": "object",
       "required": ["task_id", "query_mode", "queries"],

@@ -119,6 +119,7 @@ def test_full_run_reaches_approved_strategy(flow_env, sragents_tmp):
     assert out["status"] == "completed"
     strategy = artifacts.hydrate(out["output_ref"])
     assert contracts.validate(strategy, "approved_search_strategy@1")["ok"]
+    assert "consolidated_concepts" not in strategy   # boundary output cleanup: dropped, not inlined
     assert strategy["framework"] == "pico"
     assert strategy["not_executed"] is True
     dbs = [q["database"] for q in strategy["final_queries"]["queries"]]

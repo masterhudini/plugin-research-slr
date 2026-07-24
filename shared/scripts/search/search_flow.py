@@ -248,7 +248,6 @@ def _gate_finalize(node: dict, st, decisions: dict) -> dict:
             "decisions": decisions, "task_id": st.task_id,
             "framework": _framework_name(st),
             "database_queries_ref": R("database_queries@1"),
-            "consolidated_ref": R("consolidated_concepts@1"),
             "coverage_report_ref": R("coverage_report@1"),
             "query_audit_ref": R("query_audit@1"),
             "prisma_ref": R("prisma_s_log"),
