@@ -2,9 +2,11 @@
 alongside the existing standalone research_questions_input@1 front door."""
 from __future__ import annotations
 
+import copy
+
 import pytest
 
-from core import artifacts, contracts
+from core import artifacts, contracts, graph_check, graphs
 from search.common import io
 
 TASK = "t-dual"
@@ -87,3 +89,28 @@ def test_protocol_fed_matches_standalone_internal_shape(sragents_tmp):
     standalone_ref = io.front_door(STANDALONE)["ref"]
     protocol_ref = io.front_door(research_questions=PROTOCOL_QUESTIONS, search_scope=SCOPE)["ref"]
     assert artifacts.hydrate(standalone_ref) == artifacts.hydrate(protocol_ref)
+
+
+# ---- graph_check rule 3: two possible boundary inputs, actually exercised ----
+
+def test_manifest_declares_research_questions_as_alternate_boundary_input():
+    m = graphs.load("search")
+    assert m["alternate_input_contracts"].get("research_questions@1")
+
+
+def test_rule3_passes_because_sr_a01_input_contract_is_the_single_normalized_boundary():
+    """The real graph only ever declares ONE node-level boundary (sr-a01's input_contract stays
+    research_questions_input@1, per issue #7's "sr-a01..sr-a06 unchanged" requirement) — both
+    front-door shapes are normalized into that one contract before sr-a01 ever runs. Prove rule 3
+    is genuinely exercised (not vacuously skipped) by showing it would REJECT sr-a01 if it instead
+    declared the un-normalized research_questions@1 as its input_contract directly — i.e.
+    normalization, not a graph_check special case, is what makes "two possible boundary inputs"
+    safe."""
+    m = graphs.load("search")
+    contracts.load_contracts()
+    assert graph_check.check(m, registered_contracts=contracts.registered_names()) == []
+
+    broken = copy.deepcopy(m)
+    graphs.node(broken, "sr-a01-select-framework")["input_contract"] = "research_questions@1"
+    errors = graph_check.check(broken, registered_contracts=contracts.registered_names())
+    assert any(e.startswith("rule3:") and "sr-a01-select-framework" in e for e in errors), errors

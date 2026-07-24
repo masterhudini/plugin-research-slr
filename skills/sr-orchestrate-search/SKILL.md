@@ -93,7 +93,9 @@ shapes, and do not bypass the tool by writing artifacts yourself.
 is an external route-back entry point for other SR plugins (`sr-corpus`'s `hit_feedback@1`,
 `sr-screen`'s `term_feedback@1`, neither built yet), not something you call while orchestrating a
 run yourself. It normalizes either into `coverage_feedback@1` and re-enters at
-`sr-a03-build-synonyms`, same as node 15's own route_back.
+`sr-a03-build-synonyms`, same as node 15's own route_back. `hit_feedback@1` rows signalling
+`too_many` are silently dropped (broadening synonyms doesn't help a query with too many hits, and
+`coverage_feedback@1` has no "narrow" slot) — only `too_few` rows turn into a broaden-synonyms hint.
 
 ## Gates — presentation and decisions
 

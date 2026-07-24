@@ -87,15 +87,14 @@ def _resolve(node: dict, role: str, module):
 def _front_door(args):
     """Graph boundary (no node): standalone research_questions_input bundle, OR a protocol-fed
     research_questions@1 + search_scope@1 pair — validate + store either, return {ref, task_id,
-    search_scope_ref, execution_profile}."""
-    protocol_keys = ("research_questions", "research_questions_ref", "search_scope", "search_scope_ref")
-    if any(args.get(k) for k in protocol_keys):
-        return io.front_door(
-            research_questions=args.get("research_questions"),
-            research_questions_ref=args.get("research_questions_ref"),
-            search_scope=args.get("search_scope"),
-            search_scope_ref=args.get("search_scope_ref"))
-    return io.front_door(args.get("payload") or args.get("path") or args.get("ref"))
+    search_scope_ref, execution_profile}. io.front_door is the single place that decides which
+    shape it got (any protocol-fed kwarg present -> protocol-fed)."""
+    return io.front_door(
+        args.get("payload") or args.get("path") or args.get("ref"),
+        research_questions=args.get("research_questions"),
+        research_questions_ref=args.get("research_questions_ref"),
+        search_scope=args.get("search_scope"),
+        search_scope_ref=args.get("search_scope_ref"))
 
 
 def _finalize_schema(output_contract: str) -> dict:
